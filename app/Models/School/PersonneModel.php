@@ -208,6 +208,23 @@ class PersonneModel
         return true;
     }
 
+    /** Supprime un élève et toutes ses données liées par les clés étrangères. */
+    public function deleteStudent(int $id): bool
+    {
+        $stmt = $this->db->prepare(
+            "DELETE FROM personne
+             WHERE id_personne = :id
+             AND id_personne IN (
+                 SELECT rp.id_personne FROM role_personne rp
+                 INNER JOIN role r ON r.id_role = rp.id_role
+                 WHERE r.code = 'eleve'
+             )"
+        );
+        $stmt->execute([':id' => $id]);
+
+        return $stmt->rowCount() > 0;
+    }
+
     private function nullable($value): ?string
     {
         $value = is_string($value) ? trim($value) : $value;

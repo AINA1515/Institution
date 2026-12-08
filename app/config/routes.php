@@ -118,6 +118,7 @@ $router->group('', function (Router $router) use ($app) {
     $router->post('/eleves/ajouter', function () use ($app) { (new StudentController($app))->store(); });
     $router->get('/eleves/@id/modifier', function ($id) use ($app) { (new StudentController($app))->edit($id); });
     $router->post('/eleves/@id/modifier', function ($id) use ($app) { (new StudentController($app))->update($id); });
+    $router->post('/eleves/@id/supprimer', function ($id) use ($app) { (new StudentController($app))->delete($id); });
 
     $router->get('/classes', function () use ($app) {
         (new ClasseController($app))->index();
@@ -129,6 +130,7 @@ $router->group('', function (Router $router) use ($app) {
     });
     $router->get('/classes/@id/modifier', function ($id) use ($app) { (new ClasseController($app))->edit($id); });
     $router->post('/classes/@id/modifier', function ($id) use ($app) { (new ClasseController($app))->update($id); });
+    $router->post('/classes/@id/supprimer', function ($id) use ($app) { (new ClasseController($app))->delete($id); });
 
     $router->get('/matieres', function () use ($app) {
         (new MatiereController($app))->index();

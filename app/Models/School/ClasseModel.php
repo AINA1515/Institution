@@ -159,6 +159,15 @@ class ClasseModel
         return true;
     }
 
+    /** Supprime une classe et ses liaisons, matières et créneaux associés. */
+    public function delete(int $id): bool
+    {
+        $stmt = $this->db->prepare('DELETE FROM classe WHERE id_classe = :id');
+        $stmt->execute([':id' => $id]);
+
+        return $stmt->rowCount() > 0;
+    }
+
     private function classeParams(array $fields): array
     {
         return [

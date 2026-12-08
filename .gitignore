@@ -1,10 +1,5 @@
 vendor/
 .vscode/
-app/config/config.php
-composer.lock
-.vagrant/
-.runway-creds.json
-
 # Journaux locaux (peuvent contenir des liens de vérification / réinitialisation)
 app/log/*.log
 app/log/*.html

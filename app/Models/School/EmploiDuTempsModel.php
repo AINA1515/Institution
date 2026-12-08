@@ -64,6 +64,59 @@ class EmploiDuTempsModel
         return array_map([$this, 'mapCreneau'], $stmt->fetchAll(PDO::FETCH_ASSOC));
     }
 
+    public function find(int $id): ?array
+    {
+        $stmt = $this->db->prepare($this->baseQuery() . ' WHERE e.id_emploi = :id LIMIT 1');
+        $stmt->execute([':id' => $id]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return $row === false ? null : $this->mapCreneau($row);
+    }
+
+    public function create(array $fields): int
+    {
+        $stmt = $this->db->prepare(
+            'INSERT INTO emploidutemps (id_classe, id_matiere, id_prof, jour, heure_debut, heure_fin, salle, annee_scolaire)
+             VALUES (:classe, :matiere, :prof, :jour, :debut, :fin, :salle, :annee)'
+        );
+        $stmt->execute($this->params($fields));
+
+        return (int) $this->db->lastInsertId();
+    }
+
+    public function update(int $id, array $fields): bool
+    {
+        $params = $this->params($fields);
+        $params[':id'] = $id;
+        $stmt = $this->db->prepare(
+            'UPDATE emploidutemps SET id_classe = :classe, id_matiere = :matiere, id_prof = :prof,
+             jour = :jour, heure_debut = :debut, heure_fin = :fin, salle = :salle, annee_scolaire = :annee
+             WHERE id_emploi = :id'
+        );
+        $stmt->execute($params);
+
+        return true;
+    }
+
+    public function delete(int $id): bool
+    {
+        $stmt = $this->db->prepare('DELETE FROM emploidutemps WHERE id_emploi = :id');
+        $stmt->execute([':id' => $id]);
+
+        return $stmt->rowCount() > 0;
+    }
+
+    private function params(array $fields): array
+    {
+        return [
+            ':classe' => (int) $fields['id_classe'], ':matiere' => (int) $fields['id_matiere'],
+            ':prof' => (int) $fields['id_prof'], ':jour' => trim((string) $fields['jour']),
+            ':debut' => trim((string) $fields['heure_debut']), ':fin' => trim((string) $fields['heure_fin']),
+            ':salle' => trim((string) ($fields['salle'] ?? '')) ?: null,
+            ':annee' => trim((string) $fields['annee_scolaire']),
+        ];
+    }
+
     private function baseQuery(): string
     {
         return 'SELECT e.id_emploi, e.id_classe, e.id_matiere, e.id_prof, e.jour,

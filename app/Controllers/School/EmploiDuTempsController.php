@@ -7,6 +7,11 @@ namespace app\Controllers\School;
 use app\Models\School\ClasseModel;
 use app\Models\School\EmploiDuTempsModel;
 use app\Services\Auth\AuthorizationService;
+use app\Models\School\MatiereModel;
+use app\Models\School\PersonneModel;
+use app\Utils\Csrf;
+use app\Utils\Flash;
+use PDOException;
 
 /**
  * Emploi du temps : tout pour l'admin, les cours du prof, ou les cours des
@@ -30,10 +35,22 @@ final class EmploiDuTempsController extends Controller
 
         $personneId = (int) ($user['id_personne'] ?? 0);
         $emploi = new EmploiDuTempsModel($this->app->db());
+        $classes = [];
+        $selectedClassId = 0;
 
         if ($auth->isAdmin($user)) {
-            $rows = $emploi->allWithDetails();
-            $scope = 'Emploi du temps de toutes les classes.';
+            $classeModel = new ClasseModel($this->app->db());
+            $classes = $classeModel->allWithDetails();
+            $query = $this->app->request()->query->getData();
+            $selectedClassId = (int) ($query['classe'] ?? 0);
+            if ($selectedClassId <= 0 && $classes !== []) {
+                $selectedClassId = (int) $classes[0]['id_classe'];
+            }
+            $rows = $selectedClassId > 0 ? $emploi->forClasses([$selectedClassId]) : [];
+            $selectedClass = $classeModel->findWithDetails($selectedClassId);
+            $scope = $selectedClass === null
+                ? 'Aucune classe disponible.'
+                : 'Emploi du temps de la classe ' . $selectedClass['nom_classe'] . ' (' . $selectedClass['annee_scolaire'] . ').';
         } elseif ($auth->isProf($user)) {
             $rows = $emploi->forProf($personneId);
             $scope = 'Vos cours uniquement.';
@@ -53,6 +70,74 @@ final class EmploiDuTempsController extends Controller
             'schedule'   => $rows,
             'accessRole' => $auth->accessRole($user),
             'scope'      => $scope,
+            'isAdmin'    => $auth->isAdmin($user),
+            'classes'    => $classes,
+            'selectedClassId' => $selectedClassId,
         ]);
+    }
+
+    public function create(): void
+    {
+        $query = $this->app->request()->query->getData();
+        $lesson = [];
+        $classId = (int) ($query['classe'] ?? 0);
+        if ($classId > 0) {
+            $class = (new ClasseModel($this->app->db()))->findWithDetails($classId);
+            if ($class !== null) {
+                $lesson = ['id_classe' => $classId, 'annee_scolaire' => $class['annee_scolaire']];
+            }
+        }
+        $this->form($lesson, false);
+    }
+    public function store(): void { $this->save(null); }
+    public function edit(string $id): void
+    {
+        if ($this->requireAdmin() === null) return;
+        $lesson = (new EmploiDuTempsModel($this->app->db()))->find((int) $id);
+        if ($lesson === null) { $this->notFound('Ce créneau n’existe pas.'); return; }
+        $this->form($lesson, true);
+    }
+    public function update(string $id): void { $this->save((int) $id); }
+    public function delete(string $id): void
+    {
+        if ($this->requireAdmin() === null) return;
+        $data = $this->app->request()->data->getData();
+        if (!Csrf::validate($data['_csrf'] ?? null)) { Flash::set('error', 'Formulaire invalide ou expiré.'); $this->app->redirect('/emploi-du-temps'); return; }
+        $deleted = (new EmploiDuTempsModel($this->app->db()))->delete((int) $id);
+        Flash::set($deleted ? 'success' : 'error', $deleted ? 'Créneau supprimé.' : 'Ce créneau n’existe pas.');
+        $this->app->redirect('/emploi-du-temps');
+    }
+    private function form(?array $lesson, bool $edit): void
+    {
+        if ($this->requireAdmin() === null) return;
+        $db = $this->app->db();
+        $this->render('emploi_du_temps_form', [
+            'lesson' => $lesson ?? [], 'edit' => $edit,
+            'classes' => (new ClasseModel($db))->allWithDetails(),
+            'subjects' => (new MatiereModel($db))->allWithDetails(),
+            'teachers' => (new PersonneModel($db))->allPublicProfiles(AuthorizationService::ROLE_PROF),
+        ]);
+    }
+    private function save(?int $id): void
+    {
+        if ($this->requireAdmin() === null) return;
+        $data = $this->app->request()->data->getData();
+        $back = $id ? '/emploi-du-temps/' . $id . '/modifier' : '/emploi-du-temps/ajouter';
+        if (!Csrf::validate($data['_csrf'] ?? null)) { Flash::set('error', 'Formulaire invalide ou expiré.'); $this->app->redirect($back); return; }
+        foreach (['id_classe','id_matiere','id_prof','jour','heure_debut','heure_fin'] as $field) if (trim((string) ($data[$field] ?? '')) === '') { Flash::set('error', 'Tous les champs obligatoires doivent être remplis.'); $this->app->redirect($back); return; }
+        if (empty($data['annee_scolaire'])) {
+            $class = (new ClasseModel($this->app->db()))->findWithDetails((int) $data['id_classe']);
+            $data['annee_scolaire'] = $class['annee_scolaire'] ?? '';
+        }
+        if ($data['annee_scolaire'] === '') { Flash::set('error', 'La classe sélectionnée est invalide.'); $this->app->redirect($back); return; }
+        if ((string) $data['heure_fin'] <= (string) $data['heure_debut']) { Flash::set('error', 'L’heure de fin doit être postérieure à l’heure de début.'); $this->app->redirect($back); return; }
+        try { $model = new EmploiDuTempsModel($this->app->db()); if ($id === null) $model->create($data); else $model->update($id, $data); Flash::set('success', $id === null ? 'Créneau ajouté.' : 'Créneau modifié.'); $this->app->redirect('/emploi-du-temps'); }
+        catch (PDOException $e) { Flash::set('error', 'Ce créneau est en conflit avec un autre cours de la classe ou du professeur.'); $this->app->redirect($back); }
+    }
+    private function requireAdmin(): ?array
+    {
+        $user = $this->requireUser();
+        if ($user !== null && !$this->authorization()->isAdmin($user)) { $this->forbidden('Cette action est réservée aux administrateurs.'); return null; }
+        return $user;
     }
 }

@@ -1,25 +1,24 @@
 <?php
 
-use flight\Engine;
-use flight\net\Router;
-use app\Utils\View;
-
-
+use app\Controllers\Auth\ApiAuthController;
+use app\Controllers\Auth\AuthController;
+use app\Controllers\School\ApiSchoolController;
+use app\Controllers\School\ClasseController;
+use app\Controllers\School\DashboardController;
+use app\Controllers\School\EmploiDuTempsController;
+use app\Controllers\School\MatiereController;
+use app\Controllers\School\NoteController;
 use app\Controllers\School\ProfileController;
 use app\Controllers\School\StudentController;
 use app\Controllers\School\UserController;
-use app\Controllers\Auth\AuthController;
-use app\Controllers\School\DashboardController;
+use app\Middleware\SecurityHeadersMiddleware;
+use flight\Engine;
+use flight\net\Router;
 
 /**
  * @var Router $router
  * @var Engine $app
  */
-
-
-// $router->get('/', function () use ($app) {
-//     View::render($app, 'Views/hello');
-// });
 
 // This wraps all routes in the group with the SecurityHeadersMiddleware
 $router->group('', function (Router $router) use ($app) {
@@ -28,7 +27,6 @@ $router->group('', function (Router $router) use ($app) {
         $user = $app->auth()->user();
         $app->redirect($user === null ? '/connexion' : '/tableau-de-bord');
     });
-
 
     // ---------------------------------------------------------------
     // Authentification web
@@ -51,10 +49,30 @@ $router->group('', function (Router $router) use ($app) {
         (new AuthController($app))->logout();
     });
 
+    $router->get('/mot-de-passe-oublie', function () use ($app) {
+        (new AuthController($app))->showForgotPassword();
+    });
+    $router->post('/mot-de-passe-oublie', function () use ($app) {
+        (new AuthController($app))->sendPasswordReset();
+    });
+
+    $router->get('/reinitialiser-mot-de-passe', function () use ($app) {
+        (new AuthController($app))->showResetPassword();
+    });
+    $router->post('/reinitialiser-mot-de-passe', function () use ($app) {
+        (new AuthController($app))->resetPassword();
+    });
+
+    $router->get('/verifier-email', function () use ($app) {
+        (new AuthController($app))->verifyEmail();
+    });
+    $router->post('/verifier-email/renvoyer', function () use ($app) {
+        (new AuthController($app))->resendVerification();
+    });
+
     $router->get('/tableau-de-bord', function () use ($app) {
         (new DashboardController($app))->index();
     });
-
 
     // ---------------------------------------------------------------
     // Pages scolaires (personne, rôle, classes, matières...)
@@ -81,4 +99,58 @@ $router->group('', function (Router $router) use ($app) {
     $router->get('/eleves', function () use ($app) {
         (new StudentController($app))->index();
     });
-});
+
+    $router->get('/classes', function () use ($app) {
+        (new ClasseController($app))->index();
+    });
+    $router->get('/classes/@id', function ($id) use ($app) {
+        (new ClasseController($app))->show($id);
+    });
+
+    $router->get('/matieres', function () use ($app) {
+        (new MatiereController($app))->index();
+    });
+    $router->get('/matieres/@id', function ($id) use ($app) {
+        (new MatiereController($app))->show($id);
+    });
+
+    $router->get('/notes', function () use ($app) {
+        (new NoteController($app))->index();
+    });
+
+    $router->get('/emploi-du-temps', function () use ($app) {
+        (new EmploiDuTempsController($app))->index();
+    });
+
+    // ---------------------------------------------------------------
+    // API JWT protégée
+    // ---------------------------------------------------------------
+    $router->post('/api/auth/login', function () use ($app) {
+        (new ApiAuthController($app))->login();
+    });
+    $router->get('/api/auth/me', function () use ($app) {
+        (new ApiAuthController($app))->me();
+    });
+    $router->post('/api/auth/logout', function () use ($app) {
+        (new ApiAuthController($app))->logout();
+    });
+
+    // API de gestion scolaire (JWT requis)
+    $router->get('/api/users', function () use ($app) {
+        (new ApiSchoolController($app))->users();
+    });
+    $router->get('/api/students', function () use ($app) {
+        (new ApiSchoolController($app))->students();
+    });
+    $router->get('/api/profils/@id', function ($id) use ($app) {
+        (new ApiSchoolController($app))->showProfile($id);
+    });
+    $router->patch('/api/profils/@id', function ($id) use ($app) {
+        (new ApiSchoolController($app))->updateProfile($id);
+    });
+
+    $router->get('/hello-world/@name', function ($name) {
+        echo '<h1>Hello world! Oh hey ' . htmlspecialchars((string) $name, ENT_QUOTES, 'UTF-8') . '!</h1>';
+    });
+}, [SecurityHeadersMiddleware::class]);
+

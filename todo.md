@@ -127,14 +127,14 @@ Légende : `[x]` fait (constaté dans le code et l'historique Git), `[ ]` reste 
 
 Contexte du niveau 2 : vente de livres avec réservation seulement. Le client réserve en ligne, l'achat et le paiement se font en physique, au retrait.
 
-- [ ] Migration `categorie_livre` (nom unique)
-- [ ] Migration `livre` (titre, auteur, ISBN unique, prix positif ou nul, stock positif ou nul, clé étrangère vers la catégorie)
-- [ ] Seeds : catégories et livres de démonstration
-- [ ] Liste des livres avec leur catégorie
-- [ ] Détail d'un livre (prix, stock disponible)
-- [ ] Création et modification d'un livre (admin)
-- [ ] Droits : lecture pour tout utilisateur connecté, écriture pour l'admin
-- [ ] Justifier les choix de modélisation dans la fiche (clés étrangères, contraintes prix et stock)
+- [x] Migration `categorie_livre` (nom unique)
+- [x] Migration `livre` (titre, auteur, ISBN unique, prix positif ou nul, stock positif ou nul, clé étrangère vers la catégorie)
+- [x] Seeds : catégories et livres de démonstration
+- [x] Liste des livres avec leur catégorie
+- [x] Détail d'un livre (prix, stock disponible)
+- [x] Création et modification d'un livre (admin)
+- [x] Droits : lecture pour tout utilisateur connecté, écriture pour l'admin
+- [x] Justifier les choix de modélisation dans la fiche (clés étrangères, contraintes prix et stock)
 
 ## Étape 18 : Niveau 2, réservations et lignes de réservation
 

@@ -146,6 +146,11 @@ $router->group('', function (Router $router) use ($app) {
     $router->get('/emploi-du-temps', function () use ($app) {
         (new EmploiDuTempsController($app))->index();
     });
+    $router->get('/emploi-du-temps/ajouter', function () use ($app) { (new EmploiDuTempsController($app))->create(); });
+    $router->post('/emploi-du-temps/ajouter', function () use ($app) { (new EmploiDuTempsController($app))->store(); });
+    $router->get('/emploi-du-temps/@id/modifier', function ($id) use ($app) { (new EmploiDuTempsController($app))->edit($id); });
+    $router->post('/emploi-du-temps/@id/modifier', function ($id) use ($app) { (new EmploiDuTempsController($app))->update($id); });
+    $router->post('/emploi-du-temps/@id/supprimer', function ($id) use ($app) { (new EmploiDuTempsController($app))->delete($id); });
 
     // ---------------------------------------------------------------
     // API JWT protégée

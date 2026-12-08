@@ -7,6 +7,11 @@ namespace app\Controllers\School;
 use app\Models\School\ClasseModel;
 use app\Models\School\EmploiDuTempsModel;
 use app\Services\Auth\AuthorizationService;
+use app\Models\School\MatiereModel;
+use app\Models\School\PersonneModel;
+use app\Utils\Csrf;
+use app\Utils\Flash;
+use PDOException;
 
 /**
  * Emploi du temps : tout pour l'admin, les cours du prof, ou les cours des
@@ -53,6 +58,55 @@ final class EmploiDuTempsController extends Controller
             'schedule'   => $rows,
             'accessRole' => $auth->accessRole($user),
             'scope'      => $scope,
+            'isAdmin'    => $auth->isAdmin($user),
         ]);
+    }
+
+    public function create(): void { $this->form(null); }
+    public function store(): void { $this->save(null); }
+    public function edit(string $id): void
+    {
+        if ($this->requireAdmin() === null) return;
+        $lesson = (new EmploiDuTempsModel($this->app->db()))->find((int) $id);
+        if ($lesson === null) { $this->notFound('Ce créneau n’existe pas.'); return; }
+        $this->form($lesson);
+    }
+    public function update(string $id): void { $this->save((int) $id); }
+    public function delete(string $id): void
+    {
+        if ($this->requireAdmin() === null) return;
+        $data = $this->app->request()->data->getData();
+        if (!Csrf::validate($data['_csrf'] ?? null)) { Flash::set('error', 'Formulaire invalide ou expiré.'); $this->app->redirect('/emploi-du-temps'); return; }
+        $deleted = (new EmploiDuTempsModel($this->app->db()))->delete((int) $id);
+        Flash::set($deleted ? 'success' : 'error', $deleted ? 'Créneau supprimé.' : 'Ce créneau n’existe pas.');
+        $this->app->redirect('/emploi-du-temps');
+    }
+    private function form(?array $lesson): void
+    {
+        if ($this->requireAdmin() === null) return;
+        $db = $this->app->db();
+        $this->render('emploi_du_temps_form', [
+            'lesson' => $lesson ?? [], 'edit' => $lesson !== null,
+            'classes' => (new ClasseModel($db))->allWithDetails(),
+            'subjects' => (new MatiereModel($db))->allWithDetails(),
+            'teachers' => (new PersonneModel($db))->allPublicProfiles(AuthorizationService::ROLE_PROF),
+        ]);
+    }
+    private function save(?int $id): void
+    {
+        if ($this->requireAdmin() === null) return;
+        $data = $this->app->request()->data->getData();
+        $back = $id ? '/emploi-du-temps/' . $id . '/modifier' : '/emploi-du-temps/ajouter';
+        if (!Csrf::validate($data['_csrf'] ?? null)) { Flash::set('error', 'Formulaire invalide ou expiré.'); $this->app->redirect($back); return; }
+        foreach (['id_classe','id_matiere','id_prof','jour','heure_debut','heure_fin','annee_scolaire'] as $field) if (trim((string) ($data[$field] ?? '')) === '') { Flash::set('error', 'Tous les champs obligatoires doivent être remplis.'); $this->app->redirect($back); return; }
+        if ((string) $data['heure_fin'] <= (string) $data['heure_debut']) { Flash::set('error', 'L’heure de fin doit être postérieure à l’heure de début.'); $this->app->redirect($back); return; }
+        try { $model = new EmploiDuTempsModel($this->app->db()); if ($id === null) $model->create($data); else $model->update($id, $data); Flash::set('success', $id === null ? 'Créneau ajouté.' : 'Créneau modifié.'); $this->app->redirect('/emploi-du-temps'); }
+        catch (PDOException $e) { Flash::set('error', 'Ce créneau est en conflit avec un autre cours de la classe ou du professeur.'); $this->app->redirect($back); }
+    }
+    private function requireAdmin(): ?array
+    {
+        $user = $this->requireUser();
+        if ($user !== null && !$this->authorization()->isAdmin($user)) { $this->forbidden('Cette action est réservée aux administrateurs.'); return null; }
+        return $user;
     }
 }

@@ -4,6 +4,7 @@ require __DIR__ . '/../Auth/partials/auth_header.php';
 
 $schedule = (array) ($schedule ?? []);
 $scope = (string) ($scope ?? '');
+$isAdmin = (bool) ($isAdmin ?? false);
 
 $days = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
 $byDay = array_fill_keys($days, []);
@@ -21,6 +22,7 @@ foreach ($schedule as $lesson) {
         <p class="text-muted mb-0"><?= htmlspecialchars($scope, ENT_QUOTES, 'UTF-8') ?></p>
     </div>
     <a class="btn btn-outline-secondary btn-sm" href="/tableau-de-bord">Retour au tableau de bord</a>
+    <?php if ($isAdmin): ?><a class="btn btn-primary btn-sm" href="/emploi-du-temps/ajouter">Ajouter un créneau</a><?php endif; ?>
 </div>
 
 <?php if ($schedule === []): ?>
@@ -54,6 +56,15 @@ foreach ($schedule as $lesson) {
                                             <?php if (($lesson['nom_classe'] ?? '') !== ''): ?>
                                                 <div class="small text-muted">Classe : <?= htmlspecialchars((string) $lesson['nom_classe'], ENT_QUOTES, 'UTF-8') ?></div>
                                             <?php endif; ?>
+                                            <?php if ($isAdmin): ?>
+                                                <div class="mt-2">
+                                                    <a class="btn btn-sm btn-outline-secondary" href="/emploi-du-temps/<?= (int) $lesson['id_emploi'] ?>/modifier">Modifier</a>
+                                                    <form method="post" action="/emploi-du-temps/<?= (int) $lesson['id_emploi'] ?>/supprimer" class="d-inline confirm-delete" data-confirm="Confirmer la suppression définitive de ce créneau ?">
+                                                        <?= $csrfField ?>
+                                                        <button class="btn btn-sm btn-outline-danger" type="submit">Supprimer</button>
+                                                    </form>
+                                                </div>
+                                            <?php endif; ?>
                                         </div>
                                     </div>
                                 <?php endforeach; ?>
@@ -64,6 +75,16 @@ foreach ($schedule as $lesson) {
             </div>
         <?php endforeach; ?>
     </div>
+<?php endif; ?>
+
+<?php if ($isAdmin): ?>
+<script nonce="<?= htmlspecialchars((string) ($cspNonce ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+document.querySelectorAll('.confirm-delete').forEach(function (form) {
+    form.addEventListener('submit', function (event) {
+        if (!window.confirm(form.dataset.confirm || 'Confirmer la suppression ?')) event.preventDefault();
+    });
+});
+</script>
 <?php endif; ?>
 
 <?php require __DIR__ . '/../Auth/partials/auth_footer.php'; ?>

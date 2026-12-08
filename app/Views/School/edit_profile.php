@@ -18,7 +18,7 @@ $personId = (int) ($profile['id_personne'] ?? 0);
                 </p>
 
                 <form method="post" action="/profil/<?= $personId ?>/modifier" novalidate>
-                    <?= $csrfField ?>
+                    <?= $csrfField ?><?= \app\Utils\FormSubmission::field() ?>
 
                     <div class="mb-3">
                         <label for="prenom" class="form-label">Prénom</label>

@@ -44,7 +44,7 @@ $students = $students ?? [];
                                 <?php if (in_array('admin', array_map('strtolower', (array) ($currentUser['roles'] ?? [])), true)): ?>
                                     <a class="btn btn-sm btn-outline-secondary" href="/eleves/<?= $studentId ?>/modifier">Modifier</a>
                                     <form method="post" action="/eleves/<?= $studentId ?>/supprimer" class="d-inline confirm-delete" data-confirm="Confirmer la suppression définitive de cet élève et de toutes ses données ?">
-                                        <?= $csrfField ?>
+                                        <?= $csrfField ?><?= \app\Utils\FormSubmission::field() ?>
                                         <button class="btn btn-sm btn-outline-danger" type="submit">Supprimer</button>
                                     </form>
                                 <?php endif; ?>

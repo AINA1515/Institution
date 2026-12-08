@@ -9,7 +9,7 @@ use app\Models\School\EmploiDuTempsModel;
 use app\Services\Auth\AuthorizationService;
 use app\Models\School\MatiereModel;
 use app\Models\School\PersonneModel;
-use app\Utils\Csrf;
+use app\Utils\FormSubmission;
 use app\Utils\Flash;
 use PDOException;
 
@@ -103,7 +103,7 @@ final class EmploiDuTempsController extends Controller
     {
         if ($this->requireAdmin() === null) return;
         $data = $this->app->request()->data->getData();
-        if (!Csrf::validate($data['_csrf'] ?? null)) { Flash::set('error', 'Formulaire invalide ou expiré.'); $this->app->redirect('/emploi-du-temps'); return; }
+        if (!FormSubmission::validate($data)) { Flash::set('error', 'Formulaire invalide ou expiré.'); $this->app->redirect('/emploi-du-temps'); return; }
         $deleted = (new EmploiDuTempsModel($this->app->db()))->delete((int) $id);
         Flash::set($deleted ? 'success' : 'error', $deleted ? 'Créneau supprimé.' : 'Ce créneau n’existe pas.');
         $this->app->redirect('/emploi-du-temps');
@@ -125,7 +125,7 @@ final class EmploiDuTempsController extends Controller
         if ($this->requireAdmin() === null) return;
         $data = $this->app->request()->data->getData();
         $back = $id ? '/emploi-du-temps/' . $id . '/modifier' : '/emploi-du-temps/ajouter';
-        if (!Csrf::validate($data['_csrf'] ?? null)) { Flash::set('error', 'Formulaire invalide ou expiré.'); $this->app->redirect($back); return; }
+        if (!FormSubmission::validate($data)) { Flash::set('error', 'Formulaire invalide ou expiré.'); $this->app->redirect($back); return; }
         $errors = [];
         foreach (['id_classe','id_matiere','id_prof','jour','heure_debut','heure_fin'] as $field) if (trim((string) ($data[$field] ?? '')) === '') $errors[$field] = 'Ce champ est obligatoire.';
         if (empty($data['annee_scolaire'])) {

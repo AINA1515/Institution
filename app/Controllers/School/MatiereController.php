@@ -6,7 +6,7 @@ namespace app\Controllers\School;
 
 use app\Models\School\MatiereModel;
 use app\Services\Auth\AuthorizationService;
-use app\Utils\Csrf;
+use app\Utils\FormSubmission;
 use app\Utils\Flash;
 use PDOException;
 
@@ -108,7 +108,7 @@ final class MatiereController extends Controller
             return;
         }
         $data = $this->app->request()->data->getData();
-        if (!Csrf::validate(isset($data['_csrf']) ? (string) $data['_csrf'] : null)) {
+        if (!FormSubmission::validate($data)) {
             Flash::set('error', 'Formulaire invalide ou expiré.');
             $this->app->redirect('/matieres');
             return;
@@ -134,7 +134,7 @@ final class MatiereController extends Controller
 
         $back = $id === null ? '/matieres/ajouter' : '/matieres/' . $id . '/modifier';
         $data = $this->app->request()->data->getData();
-        if (!Csrf::validate(isset($data['_csrf']) ? (string) $data['_csrf'] : null)) {
+        if (!FormSubmission::validate($data)) {
             Flash::set('error', 'Formulaire invalide ou expiré.');
             $this->app->redirect($back);
             return;

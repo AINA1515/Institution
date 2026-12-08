@@ -8,7 +8,7 @@ use app\Models\School\ClasseModel;
 use app\Models\School\PersonneModel;
 use app\Models\School\ReservationModel;
 use app\Services\Auth\AuthorizationService;
-use app\Utils\Csrf;
+use app\Utils\FormSubmission;
 use app\Utils\Flash;
 
 /**
@@ -106,7 +106,7 @@ final class ProfileController extends Controller
         }
 
         $data = $this->app->request()->data->getData();
-        if (Csrf::validate(isset($data['_csrf']) ? (string) $data['_csrf'] : null) === false) {
+        if (FormSubmission::validate($data) === false) {
             Flash::set('error', 'Votre session a expiré. Merci de réessayer.');
             $this->app->redirect('/profil/' . $personneId . '/modifier');
 

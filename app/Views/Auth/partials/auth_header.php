@@ -93,7 +93,7 @@ $navClass = static function (string $prefix) use ($currentPath): string {
                 </span>
 
                 <form method="post" action="/deconnexion" class="m-0">
-                    <?= $csrfField ?>
+                    <?= $csrfField ?><?= \app\Utils\FormSubmission::field() ?>
                     <button type="submit" class="btn btn-light btn-sm">Déconnexion</button>
                 </form>
             </div>

@@ -8,7 +8,7 @@ use app\Models\School\MatiereModel;
 use app\Models\School\NoteModel;
 use app\Models\School\PersonneModel;
 use app\Services\Auth\AuthorizationService;
-use app\Utils\Csrf;
+use app\Utils\FormSubmission;
 use app\Utils\Flash;
 use PDOException;
 
@@ -137,7 +137,7 @@ final class NoteController extends Controller
             return;
         }
         $data = $this->app->request()->data->getData();
-        if (!Csrf::validate(isset($data['_csrf']) ? (string) $data['_csrf'] : null)) {
+        if (!FormSubmission::validate($data)) {
             Flash::set('error', 'Formulaire invalide ou expiré.');
             $this->app->redirect('/notes');
             return;
@@ -173,7 +173,7 @@ final class NoteController extends Controller
         }
 
         $data = $this->app->request()->data->getData();
-        if (!Csrf::validate(isset($data['_csrf']) ? (string) $data['_csrf'] : null)) {
+        if (!FormSubmission::validate($data)) {
             Flash::set('error', 'Formulaire invalide ou expiré.');
             $this->app->redirect($back);
             return;

@@ -8,7 +8,7 @@ use app\Models\School\ClasseModel;
 use app\Models\School\EmploiDuTempsModel;
 use app\Services\Auth\AuthorizationService;
 use app\Models\School\PersonneModel;
-use app\Utils\Csrf;
+use app\Utils\FormSubmission;
 use app\Utils\Flash;
 use PDOException;
 
@@ -82,7 +82,7 @@ final class ClasseController extends Controller
     {
         if ($this->requireAdmin() === null) return;
         $data = $this->app->request()->data->getData();
-        if (!Csrf::validate($data['_csrf'] ?? null)) { Flash::set('error', 'Formulaire invalide ou expiré.'); $this->app->redirect('/classes'); return; }
+        if (!FormSubmission::validate($data)) { Flash::set('error', 'Formulaire invalide ou expiré.'); $this->app->redirect('/classes'); return; }
         $deleted = (new ClasseModel($this->app->db()))->delete((int) $id);
         Flash::set($deleted ? 'success' : 'error', $deleted ? 'Classe supprimée ainsi que ses données liées.' : 'Cette classe n’existe pas.');
         $this->app->redirect('/classes');
@@ -98,7 +98,7 @@ final class ClasseController extends Controller
         if ($this->requireAdmin() === null) return;
         $data = $this->app->request()->data->getData();
         $back = $id ? '/classes/' . $id . '/modifier' : '/classes/ajouter';
-        if (!Csrf::validate($data['_csrf'] ?? null)) { Flash::set('error', 'Formulaire invalide ou expiré.'); $this->app->redirect($back); return; }
+        if (!FormSubmission::validate($data)) { Flash::set('error', 'Formulaire invalide ou expiré.'); $this->app->redirect($back); return; }
         $input = $data;
         $errors = [];
         foreach (['nom_classe', 'niveau', 'annee_scolaire'] as $field) if (trim((string) ($data[$field] ?? '')) === '') $errors[$field] = 'Ce champ est obligatoire.';

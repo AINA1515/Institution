@@ -20,7 +20,7 @@ foreach ($messages as $message) { if (str_contains((string) $message, 'e-mail'))
                 <?php if ($messages !== []): ?><div class="alert alert-danger" role="alert">Veuillez corriger les champs signalés.</div><?php endif; ?>
 
                 <form method="post" action="/inscription" novalidate>
-                    <?= $csrfField ?>
+                    <?= $csrfField ?><?= \app\Utils\FormSubmission::field() ?>
 
                     <div class="mb-3">
                         <label for="nom" class="form-label">Nom (optionnel)</label>

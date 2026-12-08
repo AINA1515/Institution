@@ -21,7 +21,7 @@ $types = ['Devoir' => 'Devoir', 'Examen' => 'Examen', 'Controle' => 'Contrôle',
                 <?php endif; ?>
 
                 <form method="post" action="<?= $edit ? '/notes/' . $noteId . '/modifier' : '/notes/ajouter' ?>">
-                    <?= $csrfField ?>
+                    <?= $csrfField ?><?= \app\Utils\FormSubmission::field() ?>
                     <div class="row g-3">
                         <div class="col-md-6">
                             <label for="id_personne" class="form-label">Élève</label>

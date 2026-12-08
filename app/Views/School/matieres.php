@@ -52,7 +52,7 @@ $matieres = $matieres ?? [];
                                         <a class="btn btn-sm btn-outline-primary" href="/matieres/<?= $matiereId ?>/modifier">Modifier</a>
                                         <form method="post" action="/matieres/<?= $matiereId ?>/supprimer" class="d-inline js-confirm-delete-matiere"
                                               data-name="<?= htmlspecialchars((string) ($matiere['nom'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
-                                            <?= $csrfField ?>
+                                            <?= $csrfField ?><?= \app\Utils\FormSubmission::field() ?>
                                             <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
                                         </form>
                                     <?php endif; ?>

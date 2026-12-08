@@ -8,7 +8,7 @@ require __DIR__ . '/../Auth/partials/auth_header.php';
 <div class="card shadow-sm"><div class="card-body"><h1 class="h4"><?= htmlspecialchars($title, ENT_QUOTES, 'UTF-8') ?></h1>
 <?php if ($errors !== []): ?><div class="alert alert-danger" role="alert">Veuillez corriger les champs signalés.</div><?php endif; ?>
 <form method="post" action="<?= $edit ? '/livres/' . (int) $p['id_produit'] . '/modifier' : '/livres/ajouter' ?>">
-<?= $csrfField ?><div class="row g-3">
+<?= $csrfField ?><?= \app\Utils\FormSubmission::field() ?><div class="row g-3">
 <div class="col-md-6"><label class="form-label" for="titre">Titre</label><input id="titre" class="form-control" name="titre" required value="<?= $value('titre') ?>"><?= $error('titre') ?></div>
 <div class="col-md-6"><label class="form-label" for="auteur">Auteur</label><input id="auteur" class="form-control" name="auteur" required value="<?= $value('auteur') ?>"><?= $error('auteur') ?></div>
 <div class="col-md-6"><label class="form-label" for="id_categorie">Catégorie</label><select id="id_categorie" class="form-select" name="id_categorie" required><option value="">— Choisir —</option><?php foreach ($cats as $c): ?><option value="<?= (int) $c['id_categorie'] ?>" <?= (int) ($p['id_categorie'] ?? 0) === (int) $c['id_categorie'] ? 'selected' : '' ?>><?= htmlspecialchars((string) $c['nom'], ENT_QUOTES, 'UTF-8') ?></option><?php endforeach; ?></select><?= $error('id_categorie') ?></div>

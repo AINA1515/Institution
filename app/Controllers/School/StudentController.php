@@ -6,7 +6,7 @@ namespace app\Controllers\School;
 
 use app\Models\School\PersonneModel;
 use app\Services\Auth\AuthorizationService;
-use app\Utils\Csrf;
+use app\Utils\FormSubmission;
 use app\Utils\Flash;
 use PDOException;
 
@@ -61,7 +61,7 @@ final class StudentController extends Controller
     {
         if ($this->requireAdmin() === null) return;
         $data = $this->app->request()->data->getData();
-        if (!Csrf::validate($data['_csrf'] ?? null)) {
+        if (!FormSubmission::validate($data)) {
             Flash::set('error', 'Formulaire invalide ou expiré.');
             $this->app->redirect('/eleves');
             return;
@@ -82,7 +82,7 @@ final class StudentController extends Controller
     {
         if ($this->requireAdmin() === null) return;
         $data = $this->app->request()->data->getData();
-        if (!Csrf::validate($data['_csrf'] ?? null)) { Flash::set('error', 'Formulaire invalide ou expiré.'); $this->app->redirect($id ? '/eleves/' . $id . '/modifier' : '/eleves/ajouter'); return; }
+        if (!FormSubmission::validate($data)) { Flash::set('error', 'Formulaire invalide ou expiré.'); $this->app->redirect($id ? '/eleves/' . $id . '/modifier' : '/eleves/ajouter'); return; }
         $fields = [];
         foreach (['email', 'nom', 'prenom', 'matricule', 'date_naissance', 'sexe', 'telephone', 'adresse'] as $field) {
             $fields[$field] = isset($data[$field]) && is_scalar($data[$field]) ? trim((string) $data[$field]) : '';

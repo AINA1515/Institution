@@ -6,7 +6,7 @@ namespace app\Controllers\School;
 
 use app\Models\School\ProduitModel;
 use app\Models\School\ReservationModel;
-use app\Utils\Csrf;
+use app\Utils\FormSubmission;
 use app\Utils\Flash;
 use DomainException;
 use Throwable;
@@ -31,7 +31,7 @@ final class ReservationController extends Controller
         }
 
         $data = $this->app->request()->data->getData();
-        if (!Csrf::validate(isset($data['_csrf']) ? (string) $data['_csrf'] : null)) {
+        if (!FormSubmission::validate($data)) {
             Flash::set('error', 'Formulaire invalide ou expiré.');
             $this->app->redirect('/gestion/reservations');
             return;
@@ -66,7 +66,7 @@ final class ReservationController extends Controller
         }
 
         $data = $this->app->request()->data->getData();
-        if (!Csrf::validate(isset($data['_csrf']) ? (string) $data['_csrf'] : null)) {
+        if (!FormSubmission::validate($data)) {
             Flash::set('error', 'Formulaire invalide ou expiré.');
             $this->app->redirect('/reservations/ajouter');
             return;

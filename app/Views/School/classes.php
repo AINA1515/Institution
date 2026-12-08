@@ -54,7 +54,7 @@ $classes = $classes ?? [];
                                 <?php if (in_array('admin', array_map('strtolower', (array) ($currentUser['roles'] ?? [])), true)): ?>
                                     <a class="btn btn-sm btn-outline-secondary" href="/classes/<?= $classeId ?>/modifier">Modifier</a>
                                     <form method="post" action="/classes/<?= $classeId ?>/supprimer" class="d-inline confirm-delete" data-confirm="Confirmer la suppression définitive de cette classe et de ses données liées ?">
-                                        <?= $csrfField ?>
+                                        <?= $csrfField ?><?= \app\Utils\FormSubmission::field() ?>
                                         <button class="btn btn-sm btn-outline-danger" type="submit">Supprimer</button>
                                     </form>
                                 <?php endif; ?>

@@ -20,7 +20,7 @@ $passwordError = $messages === [] ? null : implode(' ', array_map('strval', $mes
 
                 <?php if ($token !== ''): ?>
                     <form method="post" action="/reinitialiser-mot-de-passe" novalidate>
-                        <?= $csrfField ?>
+                        <?= $csrfField ?><?= \app\Utils\FormSubmission::field() ?>
                         <input type="hidden" name="token" value="<?= htmlspecialchars($token, ENT_QUOTES, 'UTF-8') ?>">
 
                         <div class="mb-3">

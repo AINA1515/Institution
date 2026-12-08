@@ -29,7 +29,7 @@ $fieldErrors = (array) ($fieldErrors ?? []);
     <div class="alert alert-info">Aucun livre n’est actuellement disponible en stock.</div>
 <?php else: ?>
     <form method="post" action="/reservations/ajouter">
-        <?= $csrfField ?>
+        <?= $csrfField ?><?= \app\Utils\FormSubmission::field() ?>
         <div class="card shadow-sm">
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">

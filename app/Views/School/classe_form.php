@@ -9,7 +9,7 @@ require __DIR__ . '/../Auth/partials/auth_header.php';
 <h1 class="h4 mb-4"><?= $title ?></h1>
 <?php if ($errors !== []): ?><div class="alert alert-danger" role="alert">Veuillez corriger les champs signalés.</div><?php endif; ?>
 <form method="post" action="<?= $edit ? '/classes/' . (int) $classe['id_classe'] . '/modifier' : '/classes/ajouter' ?>">
-<?= $csrfField ?><div class="row g-3">
+<?= $csrfField ?><?= \app\Utils\FormSubmission::field() ?><div class="row g-3">
 <div class="col-md-6"><label class="form-label" for="nom_classe">Nom de la classe</label><input class="form-control" id="nom_classe" name="nom_classe" required value="<?= htmlspecialchars((string) ($classe['nom_classe'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"><?= $fieldError('nom_classe') ?></div>
 <div class="col-md-6"><label class="form-label" for="niveau">Niveau</label><input class="form-control" id="niveau" name="niveau" required value="<?= htmlspecialchars((string) ($classe['niveau'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"><?= $fieldError('niveau') ?></div>
 <div class="col-md-6"><label class="form-label" for="annee_scolaire">Année scolaire</label><input class="form-control" id="annee_scolaire" name="annee_scolaire" required placeholder="2026-2027" value="<?= htmlspecialchars((string) ($classe['annee_scolaire'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"><?= $fieldError('annee_scolaire') ?></div>

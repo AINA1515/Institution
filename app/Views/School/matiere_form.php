@@ -19,7 +19,7 @@ $matiereId = (int) ($matiere['id_matiere'] ?? 0);
                 <?php endif; ?>
 
                 <form method="post" action="<?= $edit ? '/matieres/' . $matiereId . '/modifier' : '/matieres/ajouter' ?>">
-                    <?= $csrfField ?>
+                    <?= $csrfField ?><?= \app\Utils\FormSubmission::field() ?>
                     <div class="row g-3">
                         <div class="col-md-6">
                             <label for="code" class="form-label">Code</label>

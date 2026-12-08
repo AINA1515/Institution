@@ -10,7 +10,7 @@ $value = static fn (string $key): string => htmlspecialchars((string) ($student[
 <h1 class="h4 mb-4"><?= $title ?></h1>
 <?php if ($errors !== []): ?><div class="alert alert-danger" role="alert">Veuillez corriger les champs signalés.</div><?php endif; ?>
 <form method="post" action="<?= $edit ? '/eleves/' . (int) $student['id_personne'] . '/modifier' : '/eleves/ajouter' ?>">
-<?= $csrfField ?>
+<?= $csrfField ?><?= \app\Utils\FormSubmission::field() ?>
 <div class="row g-3">
 <div class="col-md-6"><label class="form-label" for="prenom">Prénom</label><input class="form-control" id="prenom" name="prenom" required value="<?= $value('prenom') ?>"><?= $fieldError('prenom') ?></div>
 <div class="col-md-6"><label class="form-label" for="nom">Nom</label><input class="form-control" id="nom" name="nom" required value="<?= $value('nom') ?>"><?= $fieldError('nom') ?></div>

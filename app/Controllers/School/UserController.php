@@ -7,7 +7,7 @@ namespace app\Controllers\School;
 use app\Models\School\PersonneModel;
 use app\Models\School\RoleModel;
 use app\Services\Auth\AuthorizationService;
-use app\Utils\Csrf;
+use app\Utils\FormSubmission;
 use app\Utils\Flash;
 use app\Utils\Validator;
 use PDOException;
@@ -189,7 +189,7 @@ final class UserController extends Controller
 
     private function validCsrf(array $data): bool
     {
-        if (Csrf::validate(isset($data['_csrf']) ? (string) $data['_csrf'] : null)) {
+        if (FormSubmission::validate($data)) {
             return true;
         }
         Flash::set('error', 'Votre session a expiré. Merci de réessayer.');

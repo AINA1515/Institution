@@ -81,7 +81,7 @@ foreach ($schedule as $lesson) {
                                                 <div class="mt-2">
                                                     <a class="btn btn-sm btn-outline-dark" href="/emploi-du-temps/<?= (int) $lesson['id_emploi'] ?>/modifier">Modifier</a>
                                                     <form method="post" action="/emploi-du-temps/<?= (int) $lesson['id_emploi'] ?>/supprimer" class="d-inline confirm-delete" data-confirm="Confirmer la suppression définitive de ce créneau ?">
-                                                        <?= $csrfField ?>
+                                                        <?= $csrfField ?><?= \app\Utils\FormSubmission::field() ?>
                                                         <button class="btn btn-sm btn-outline-danger" type="submit">Supprimer</button>
                                                     </form>
                                                 </div>

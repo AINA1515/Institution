@@ -63,7 +63,7 @@ $statusLabels = [
                             <?php if ($canCancel): ?>
                                 <form method="post" action="/gestion/reservations/<?= $reservationId ?>/annuler"
                                       class="d-inline js-cancel-reservation" data-number="<?= $reservationId ?>">
-                                    <?= $csrfField ?>
+                                    <?= $csrfField ?><?= \app\Utils\FormSubmission::field() ?>
                                     <button type="submit" class="btn btn-sm btn-outline-danger">Annuler</button>
                                 </form>
                             <?php else: ?>

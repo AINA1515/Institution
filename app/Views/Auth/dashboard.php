@@ -32,7 +32,7 @@ $user = $user ?? ($currentUser ?? []);
                 </dl>
 
                 <form method="post" action="/deconnexion">
-                    <?= $csrfField ?>
+                    <?= $csrfField ?><?= \app\Utils\FormSubmission::field() ?>
                     <button type="submit" class="btn btn-danger">Se déconnecter</button>
                 </form>
             </div>

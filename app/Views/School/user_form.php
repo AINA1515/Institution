@@ -23,7 +23,7 @@ require __DIR__ . '/../Auth/partials/auth_header.php';
                 <?php endif; ?>
 
                 <form method="post" action="<?= $isEdit ? '/utilisateurs/' . $userId . '/modifier' : '/utilisateurs/ajouter' ?>">
-                    <?= $csrfField ?>
+                    <?= $csrfField ?><?= \app\Utils\FormSubmission::field() ?>
 
                     <div class="mb-3">
                         <label for="email" class="form-label">E-mail</label>

@@ -69,8 +69,9 @@ final class NoteController extends Controller
             $average = $total / count($rows);
         }
 
+        $pagination = $this->paginate($rows);
         $this->render('notes', [
-            'notes'           => $rows,
+            'notes'           => $pagination['items'], 'pagination' => $pagination,
             'accessRole'      => $auth->accessRole($user),
             'scope'           => $scope,
             'average'         => $average,

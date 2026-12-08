@@ -18,6 +18,16 @@ use flight\Engine;
  */
 abstract class Controller
 {
+    protected function paginate(array $items): array
+    {
+        $page = max(1, (int) (($this->app->request()->query->getData()['page'] ?? 1)));
+        $perPage = 7;
+        $total = count($items);
+        return [
+            'items' => array_slice($items, ($page - 1) * $perPage, $perPage),
+            'page' => $page, 'pages' => max(1, (int) ceil($total / $perPage)), 'total' => $total,
+        ];
+    }
     protected Engine $app;
 
     public function __construct(Engine $app)

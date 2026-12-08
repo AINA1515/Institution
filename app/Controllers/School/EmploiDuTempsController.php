@@ -66,8 +66,9 @@ final class EmploiDuTempsController extends Controller
                 : 'Emploi du temps de votre classe.';
         }
 
+        $pagination = $this->paginate($rows);
         $this->render('emploi_du_temps', [
-            'schedule'   => $rows,
+            'schedule'   => $pagination['items'], 'pagination' => $pagination,
             'accessRole' => $auth->accessRole($user),
             'scope'      => $scope,
             'isAdmin'    => $auth->isAdmin($user),

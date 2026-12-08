@@ -21,9 +21,8 @@ final class UserController extends Controller
             return;
         }
 
-        $this->render('users', [
-            'profiles' => $this->personnes()->allPublicProfiles(),
-        ]);
+        $pagination = $this->paginate($this->personnes()->allPublicProfiles());
+        $this->render('users', ['profiles' => $pagination['items'], 'pagination' => $pagination]);
     }
 
     public function create(): void

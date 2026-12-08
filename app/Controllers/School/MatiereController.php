@@ -30,7 +30,8 @@ final class MatiereController extends Controller
 
         $matieres = new MatiereModel($this->app->db());
 
-        $this->render('matieres', ['matieres' => $matieres->allWithDetails()]);
+        $pagination = $this->paginate($matieres->allWithDetails());
+        $this->render('matieres', ['matieres' => $pagination['items'], 'pagination' => $pagination]);
     }
 
     public function show(string $id): void

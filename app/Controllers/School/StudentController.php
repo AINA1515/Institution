@@ -30,9 +30,8 @@ final class StudentController extends Controller
 
         $personnes = new PersonneModel($this->app->db());
 
-        $this->render('students', [
-            'students' => $personnes->allPublicProfiles(AuthorizationService::ROLE_STUDENT),
-        ]);
+        $pagination = $this->paginate($personnes->allPublicProfiles(AuthorizationService::ROLE_STUDENT));
+        $this->render('students', ['students' => $pagination['items'], 'pagination' => $pagination]);
     }
 
     public function create(): void

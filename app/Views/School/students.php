@@ -62,4 +62,5 @@ document.querySelectorAll('.confirm-delete').forEach(function (form) {
     });
 });
 </script>
+<?php require __DIR__ . '/partials/pagination.php'; ?>
 <?php require __DIR__ . '/../Auth/partials/auth_footer.php'; ?>

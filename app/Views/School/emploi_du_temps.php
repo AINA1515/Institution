@@ -97,6 +97,8 @@ foreach ($schedule as $lesson) {
     </div>
 <?php endif; ?>
 
+<?php require __DIR__ . '/partials/pagination.php'; ?>
+
 <?php if ($isAdmin): ?>
 <script nonce="<?= htmlspecialchars((string) ($cspNonce ?? ''), ENT_QUOTES, 'UTF-8') ?>">
 document.querySelectorAll('.confirm-delete').forEach(function (form) {

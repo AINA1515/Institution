@@ -32,7 +32,8 @@ final class ClasseController extends Controller
 
         $classes = new ClasseModel($this->app->db());
 
-        $this->render('classes', ['classes' => $classes->allWithDetails()]);
+        $pagination = $this->paginate($classes->allWithDetails());
+        $this->render('classes', ['classes' => $pagination['items'], 'pagination' => $pagination]);
     }
 
     public function show(string $id): void

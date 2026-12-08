@@ -19,6 +19,37 @@ use app\Controllers\School\UserController;
 //     View::render($app, 'Views/hello');
 // });
 
+// This wraps all routes in the group with the SecurityHeadersMiddleware
+$router->group('', function (Router $router) use ($app) {
+
+    $router->get('/', function () use ($app) {
+        $user = $app->auth()->user();
+        $app->redirect($user === null ? '/connexion' : '/tableau-de-bord');
+    });
+
+
+// ---------------------------------------------------------------
+// Authentification web
+// ---------------------------------------------------------------
+$router->get('/inscription', function () use ($app) {
+    (new AuthController($app))->showRegister();
+});
+$router->post('/inscription', function () use ($app) {
+    (new AuthController($app))->register();
+});
+
+$router->get('/connexion', function () use ($app) {
+    (new AuthController($app))->showLogin();
+});
+$router->post('/connexion', function () use ($app) {
+    (new AuthController($app))->login();
+});
+
+$router->post('/deconnexion', function () use ($app) {
+    (new AuthController($app))->logout();
+});
+
+
 // ---------------------------------------------------------------
 // Pages scolaires (personne, rôle, classes, matières...)
 // ---------------------------------------------------------------

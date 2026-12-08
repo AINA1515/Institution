@@ -149,7 +149,7 @@ Contexte du niveau 2 : vente de livres avec réservation seulement. Le client r�
 - [ ] Liste et détail d'une réservation avec le client et les lignes
 - [ ] Un utilisateur ne modifie et n'annule que ses propres réservations, tant qu'elles ne sont pas retirées
 - [ ] L'admin marque une réservation comme "retirée" quand l'achat est fait en physique
-- [ ] Annulation d'une réservation par l'admin
+- [x] Annulation d'une réservation par l'admin
 - [ ] Test des droits : un utilisateur ouvre la réservation d'un autre (noter le résultat)
 
 ## Étape 19 : Niveau 2, tri, recherche et filtres

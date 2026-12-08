@@ -6,6 +6,7 @@ namespace app\Controllers\School;
 
 use app\Models\School\ClasseModel;
 use app\Models\School\PersonneModel;
+use app\Models\School\ReservationModel;
 use app\Services\Auth\AuthorizationService;
 use app\Utils\Csrf;
 use app\Utils\Flash;
@@ -56,6 +57,7 @@ final class ProfileController extends Controller
             'accessRole' => $this->authorization()->accessRole($user),
             'canEdit'    => $this->authorization()->can($user, AuthorizationService::UPDATE_PROFILE, $profile),
             'classes'    => $classes->forPersonne((int) $profile['id_personne']),
+            'reservations' => (new ReservationModel($this->app->db()))->forPersonne((int) $profile['id_personne']),
         ]);
     }
 

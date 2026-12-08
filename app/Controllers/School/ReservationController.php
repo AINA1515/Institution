@@ -14,6 +14,40 @@ use Throwable;
 /** Réservation en ligne de plusieurs livres par un utilisateur connecté. */
 final class ReservationController extends Controller
 {
+    public function managerIndex(): void
+    {
+        if ($this->requireManager() === null) {
+            return;
+        }
+        $this->render('reservations_admin', [
+            'reservations' => (new ReservationModel($this->app->db()))->allForManager(),
+        ]);
+    }
+
+    public function cancelByManager(string $id): void
+    {
+        if ($this->requireManager() === null) {
+            return;
+        }
+
+        $data = $this->app->request()->data->getData();
+        if (!Csrf::validate(isset($data['_csrf']) ? (string) $data['_csrf'] : null)) {
+            Flash::set('error', 'Formulaire invalide ou expiré.');
+            $this->app->redirect('/gestion/reservations');
+            return;
+        }
+
+        try {
+            (new ReservationModel($this->app->db()))->cancelByManager((int) $id);
+            Flash::set('success', 'Réservation annulée. Le stock réservé a été rendu disponible.');
+        } catch (DomainException $e) {
+            Flash::set('error', $e->getMessage());
+        } catch (Throwable $e) {
+            Flash::set('error', 'La réservation n’a pas pu être annulée.');
+        }
+        $this->app->redirect('/gestion/reservations');
+    }
+
     public function create(): void
     {
         $user = $this->requireUser();
@@ -132,5 +166,15 @@ final class ReservationController extends Controller
             'quantities' => $quantities,
             'errors' => $errors,
         ]);
+    }
+
+    private function requireManager(): ?array
+    {
+        $user = $this->requireUser();
+        if ($user !== null && !$this->authorization()->isAdmin($user)) {
+            $this->forbidden('Cette action est réservée au gestionnaire.');
+            return null;
+        }
+        return $user;
     }
 }

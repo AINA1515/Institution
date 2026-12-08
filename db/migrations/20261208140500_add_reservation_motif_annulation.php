@@ -16,8 +16,6 @@ final class AddReservationMotifAnnulation extends AbstractMigration
 
     public function down(): void
     {
-        // SQLite ne permet pas de supprimer simplement une colonne sur toutes
-        // les versions prises en charge ; garder la colonne au rollback est
-        // préférable à une reconstruction risquant les données.
+        $this->execute('ALTER TABLE reservation DROP COLUMN motif_annulation');
     }
 }

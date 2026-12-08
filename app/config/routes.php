@@ -133,6 +133,11 @@ $router->group('', function (Router $router) use ($app) {
     $router->get('/matieres', function () use ($app) {
         (new MatiereController($app))->index();
     });
+    $router->get('/matieres/ajouter', function () use ($app) { (new MatiereController($app))->create(); });
+    $router->post('/matieres/ajouter', function () use ($app) { (new MatiereController($app))->store(); });
+    $router->get('/matieres/@id/modifier', function ($id) use ($app) { (new MatiereController($app))->edit($id); });
+    $router->post('/matieres/@id/modifier', function ($id) use ($app) { (new MatiereController($app))->update($id); });
+    $router->post('/matieres/@id/supprimer', function ($id) use ($app) { (new MatiereController($app))->delete($id); });
     $router->get('/matieres/@id', function ($id) use ($app) {
         (new MatiereController($app))->show($id);
     });

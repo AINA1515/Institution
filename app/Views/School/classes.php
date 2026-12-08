@@ -11,6 +11,9 @@ $classes = $classes ?? [];
         <p class="text-muted mb-0">Classes, professeurs principaux et effectifs.</p>
     </div>
     <a class="btn btn-outline-secondary btn-sm" href="/tableau-de-bord">Retour au tableau de bord</a>
+    <?php if (in_array('admin', array_map('strtolower', (array) ($currentUser['roles'] ?? [])), true)): ?>
+        <a class="btn btn-primary btn-sm" href="/classes/ajouter">Ajouter une classe</a>
+    <?php endif; ?>
 </div>
 
 <div class="card shadow-sm">
@@ -46,6 +49,9 @@ $classes = $classes ?? [];
                             <td><?= (int) ($classe['nb_eleves'] ?? 0) ?></td>
                             <td class="text-end">
                                 <a class="btn btn-sm btn-outline-primary" href="/classes/<?= $classeId ?>">Détails</a>
+                                <?php if (in_array('admin', array_map('strtolower', (array) ($currentUser['roles'] ?? [])), true)): ?>
+                                    <a class="btn btn-sm btn-outline-secondary" href="/classes/<?= $classeId ?>/modifier">Modifier</a>
+                                <?php endif; ?>
                             </td>
                         </tr>
                     <?php endforeach; ?>

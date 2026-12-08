@@ -7,6 +7,10 @@ namespace app\Controllers\School;
 use app\Models\School\ClasseModel;
 use app\Models\School\EmploiDuTempsModel;
 use app\Services\Auth\AuthorizationService;
+use app\Models\School\PersonneModel;
+use app\Utils\Csrf;
+use app\Utils\Flash;
+use PDOException;
 
 /**
  * Liste et détail des classes, réservés aux professeurs et administrateurs.
@@ -61,5 +65,38 @@ final class ClasseController extends Controller
             'subjects' => $classes->subjects($classeId),
             'schedule' => $emploi->forClasses([$classeId]),
         ]);
+    }
+
+    public function create(): void { $this->form(null); }
+    public function store(): void { $this->save(null); }
+    public function edit(string $id): void
+    {
+        if ($this->requireAdmin() === null) return;
+        $classe = (new ClasseModel($this->app->db()))->findWithDetails((int) $id);
+        if ($classe === null) { $this->notFound('Cette classe n’existe pas.'); return; }
+        $this->form($classe);
+    }
+    public function update(string $id): void { $this->save((int) $id); }
+    private function form(?array $classe): void
+    {
+        if ($this->requireAdmin() === null) return;
+        $profiles = (new PersonneModel($this->app->db()))->allPublicProfiles();
+        $this->render('classe_form', ['classe' => $classe ?? [], 'edit' => $classe !== null, 'profiles' => $profiles]);
+    }
+    private function save(?int $id): void
+    {
+        if ($this->requireAdmin() === null) return;
+        $data = $this->app->request()->data->getData();
+        $back = $id ? '/classes/' . $id . '/modifier' : '/classes/ajouter';
+        if (!Csrf::validate($data['_csrf'] ?? null)) { Flash::set('error', 'Formulaire invalide ou expiré.'); $this->app->redirect($back); return; }
+        foreach (['nom_classe', 'niveau', 'annee_scolaire'] as $field) if (trim((string) ($data[$field] ?? '')) === '') { Flash::set('error', 'Le nom, le niveau et l’année scolaire sont obligatoires.'); $this->app->redirect($back); return; }
+        try { $model = new ClasseModel($this->app->db()); if ($id === null) $model->create($data); else $model->update($id, $data); Flash::set('success', $id === null ? 'Classe ajoutée.' : 'Classe modifiée.'); $this->app->redirect('/classes'); }
+        catch (PDOException $e) { Flash::set('error', 'Cette classe existe déjà pour cette année scolaire.'); $this->app->redirect($back); }
+    }
+    private function requireAdmin(): ?array
+    {
+        $user = $this->requireUser();
+        if ($user !== null && !$this->authorization()->isAdmin($user)) { $this->forbidden('Cette action est réservée aux administrateurs.'); return null; }
+        return $user;
     }
 }

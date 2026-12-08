@@ -6,6 +6,9 @@ namespace app\Controllers\School;
 
 use app\Models\School\PersonneModel;
 use app\Services\Auth\AuthorizationService;
+use app\Utils\Csrf;
+use app\Utils\Flash;
+use PDOException;
 
 /**
  * Liste des élèves, accessible aux professeurs et aux administrateurs.
@@ -30,5 +33,55 @@ final class StudentController extends Controller
         $this->render('students', [
             'students' => $personnes->allPublicProfiles(AuthorizationService::ROLE_STUDENT),
         ]);
+    }
+
+    public function create(): void
+    {
+        $this->form(null);
+    }
+
+    public function store(): void
+    {
+        $this->save(null);
+    }
+
+    public function edit(string $id): void
+    {
+        $user = $this->requireAdmin(); if ($user === null) return;
+        $student = (new PersonneModel($this->app->db()))->findPublicProfile((int) $id);
+        if ($student === null || !in_array(AuthorizationService::ROLE_STUDENT, (array) $student['roles'], true)) { $this->notFound('Cet élève n’existe pas.'); return; }
+        $this->form($student);
+    }
+
+    public function update(string $id): void
+    {
+        $this->save((int) $id);
+    }
+
+    private function form(?array $student): void
+    {
+        if ($this->requireAdmin() === null) return;
+        $this->render('student_form', ['student' => $student ?? [], 'edit' => $student !== null]);
+    }
+
+    private function save(?int $id): void
+    {
+        if ($this->requireAdmin() === null) return;
+        $data = $this->app->request()->data->getData();
+        if (!Csrf::validate($data['_csrf'] ?? null)) { Flash::set('error', 'Formulaire invalide ou expiré.'); $this->app->redirect($id ? '/eleves/' . $id . '/modifier' : '/eleves/ajouter'); return; }
+        foreach (['email', 'nom', 'prenom'] as $field) if (trim((string) ($data[$field] ?? '')) === '') { Flash::set('error', 'Les champs e-mail, nom et prénom sont obligatoires.'); $this->app->redirect($id ? '/eleves/' . $id . '/modifier' : '/eleves/ajouter'); return; }
+        if ($id === null && strlen((string) ($data['password'] ?? '')) < 8) { Flash::set('error', 'Le mot de passe doit contenir au moins 8 caractères.'); $this->app->redirect('/eleves/ajouter'); return; }
+        try {
+            $model = new PersonneModel($this->app->db());
+            if ($id === null) $model->createStudent($data); else $model->updateStudent($id, $data);
+            Flash::set('success', $id === null ? 'Élève ajouté.' : 'Élève modifié.'); $this->app->redirect('/eleves');
+        } catch (PDOException $e) { Flash::set('error', 'Cet e-mail ou ce matricule est déjà utilisé.'); $this->app->redirect($id ? '/eleves/' . $id . '/modifier' : '/eleves/ajouter'); }
+    }
+
+    private function requireAdmin(): ?array
+    {
+        $user = $this->requireUser();
+        if ($user !== null && !$this->authorization()->isAdmin($user)) { $this->forbidden('Cette action est réservée aux administrateurs.'); return null; }
+        return $user;
     }
 }

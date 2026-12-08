@@ -99,13 +99,21 @@ $router->group('', function (Router $router) use ($app) {
     $router->get('/eleves', function () use ($app) {
         (new StudentController($app))->index();
     });
+    $router->get('/eleves/ajouter', function () use ($app) { (new StudentController($app))->create(); });
+    $router->post('/eleves/ajouter', function () use ($app) { (new StudentController($app))->store(); });
+    $router->get('/eleves/@id/modifier', function ($id) use ($app) { (new StudentController($app))->edit($id); });
+    $router->post('/eleves/@id/modifier', function ($id) use ($app) { (new StudentController($app))->update($id); });
 
     $router->get('/classes', function () use ($app) {
         (new ClasseController($app))->index();
     });
+    $router->get('/classes/ajouter', function () use ($app) { (new ClasseController($app))->create(); });
+    $router->post('/classes/ajouter', function () use ($app) { (new ClasseController($app))->store(); });
     $router->get('/classes/@id', function ($id) use ($app) {
         (new ClasseController($app))->show($id);
     });
+    $router->get('/classes/@id/modifier', function ($id) use ($app) { (new ClasseController($app))->edit($id); });
+    $router->post('/classes/@id/modifier', function ($id) use ($app) { (new ClasseController($app))->update($id); });
 
     $router->get('/matieres', function () use ($app) {
         (new MatiereController($app))->index();
@@ -153,4 +161,3 @@ $router->group('', function (Router $router) use ($app) {
         echo '<h1>Hello world! Oh hey ' . htmlspecialchars((string) $name, ENT_QUOTES, 'UTF-8') . '!</h1>';
     });
 }, [SecurityHeadersMiddleware::class]);
-

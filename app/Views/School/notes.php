@@ -22,6 +22,8 @@ $canManageNotes = $canManageNotes ?? false;
     </div>
 </div>
 
+<?php $filterTarget = 'tbody tr'; require __DIR__ . '/partials/list_filter.php'; ?>
+
 <?php if ($average !== null): ?>
     <div class="alert alert-info d-flex justify-content-between align-items-center">
         <span>Moyenne de vos notes</span>

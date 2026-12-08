@@ -18,6 +18,8 @@ $matieres = $matieres ?? [];
     </div>
 </div>
 
+<?php $filterTarget = 'tbody tr'; require __DIR__ . '/partials/list_filter.php'; ?>
+
 <div class="card shadow-sm">
     <div class="card-body p-0">
         <div class="table-responsive">

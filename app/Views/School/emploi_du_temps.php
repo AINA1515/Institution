@@ -48,6 +48,7 @@ foreach ($schedule as $lesson) {
 <?php if ($schedule === []): ?>
     <div class="alert alert-info">Aucun cours n’est prévu pour votre profil.</div>
 <?php else: ?>
+    <?php $filterTarget = '.list-group-item'; require __DIR__ . '/partials/list_filter.php'; ?>
     <div class="row g-3">
         <?php foreach ($days as $day): ?>
             <div class="col-12 col-md-6 col-xl-4">

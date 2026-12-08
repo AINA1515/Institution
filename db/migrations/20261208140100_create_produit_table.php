@@ -4,20 +4,10 @@ declare(strict_types=1);
 
 use Phinx\Migration\AbstractMigration;
 
-final class CreateCategorieProduitTables extends AbstractMigration
+final class CreateProduitTable extends AbstractMigration
 {
     public function up(): void
     {
-        $this->execute(<<<'SQL'
-            CREATE TABLE categorie (
-                id_categorie INTEGER PRIMARY KEY AUTOINCREMENT,
-                nom          TEXT NOT NULL COLLATE NOCASE UNIQUE,
-                description  TEXT,
-                created_at   TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                updated_at   TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-            )
-        SQL);
-
         $this->execute(<<<'SQL'
             CREATE TABLE produit (
                 id_produit        INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -44,6 +34,5 @@ final class CreateCategorieProduitTables extends AbstractMigration
     public function down(): void
     {
         $this->execute('DROP TABLE IF EXISTS produit');
-        $this->execute('DROP TABLE IF EXISTS categorie');
     }
 }

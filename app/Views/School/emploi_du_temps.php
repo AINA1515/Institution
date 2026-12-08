@@ -5,6 +5,8 @@ require __DIR__ . '/../Auth/partials/auth_header.php';
 $schedule = (array) ($schedule ?? []);
 $scope = (string) ($scope ?? '');
 $isAdmin = (bool) ($isAdmin ?? false);
+$classes = (array) ($classes ?? []);
+$selectedClassId = (int) ($selectedClassId ?? 0);
 
 $days = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
 $byDay = array_fill_keys($days, []);
@@ -22,8 +24,26 @@ foreach ($schedule as $lesson) {
         <p class="text-muted mb-0"><?= htmlspecialchars($scope, ENT_QUOTES, 'UTF-8') ?></p>
     </div>
     <a class="btn btn-outline-secondary btn-sm" href="/tableau-de-bord">Retour au tableau de bord</a>
-    <?php if ($isAdmin): ?><a class="btn btn-primary btn-sm" href="/emploi-du-temps/ajouter">Ajouter un créneau</a><?php endif; ?>
+    <?php if ($isAdmin && $selectedClassId > 0): ?><a class="btn btn-dark btn-sm" href="/emploi-du-temps/ajouter?classe=<?= $selectedClassId ?>">Ajouter un créneau</a><?php endif; ?>
 </div>
+
+<?php if ($isAdmin): ?>
+    <form method="get" action="/emploi-du-temps" class="card card-body shadow-sm mb-4">
+        <div class="row align-items-end g-2">
+            <div class="col-12 col-md-8">
+                <label class="form-label" for="classe">Afficher l’emploi du temps de la classe</label>
+                <select class="form-select" id="classe" name="classe" required>
+                    <?php foreach ($classes as $class): ?>
+                        <option value="<?= (int) $class['id_classe'] ?>" <?= $selectedClassId === (int) $class['id_classe'] ? 'selected' : '' ?>>
+                            <?= htmlspecialchars((string) $class['nom_classe'] . ' — ' . (string) $class['annee_scolaire'], ENT_QUOTES, 'UTF-8') ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="col-12 col-md-4"><button class="btn btn-primary w-100" type="submit">Afficher la classe</button></div>
+        </div>
+    </form>
+<?php endif; ?>
 
 <?php if ($schedule === []): ?>
     <div class="alert alert-info">Aucun cours n’est prévu pour votre profil.</div>
@@ -32,7 +52,7 @@ foreach ($schedule as $lesson) {
         <?php foreach ($days as $day): ?>
             <div class="col-12 col-md-6 col-xl-4">
                 <section class="card shadow-sm h-100">
-                    <div class="card-header bg-primary text-white fw-semibold"><?= htmlspecialchars($day, ENT_QUOTES, 'UTF-8') ?></div>
+                    <div class="card-header bg-dark text-white fw-semibold"><?= htmlspecialchars($day, ENT_QUOTES, 'UTF-8') ?></div>
                     <div class="card-body p-0">
                         <?php if ($byDay[$day] === []): ?>
                             <p class="text-muted small text-center my-4">Aucun cours</p>
@@ -45,7 +65,7 @@ foreach ($schedule as $lesson) {
                                     <div class="list-group-item">
                                         <div class="d-flex justify-content-between gap-2">
                                             <strong><?= htmlspecialchars((string) ($lesson['heure_debut'] ?? '') . ' – ' . (string) ($lesson['heure_fin'] ?? ''), ENT_QUOTES, 'UTF-8') ?></strong>
-                                            <span class="badge text-bg-light"><?= htmlspecialchars((string) ($lesson['salle'] ?? 'Salle non définie'), ENT_QUOTES, 'UTF-8') ?></span>
+                                            <span class="badge text-bg-light">Classe : <?= htmlspecialchars((string) ($lesson['nom_classe'] ?? '—'), ENT_QUOTES, 'UTF-8') ?></span>
                                         </div>
                                         <div class="mt-2">
                                             <div class="fw-semibold"><?= htmlspecialchars((string) ($lesson['matiere_nom'] ?? 'Matière'), ENT_QUOTES, 'UTF-8') ?></div>
@@ -58,7 +78,7 @@ foreach ($schedule as $lesson) {
                                             <?php endif; ?>
                                             <?php if ($isAdmin): ?>
                                                 <div class="mt-2">
-                                                    <a class="btn btn-sm btn-outline-secondary" href="/emploi-du-temps/<?= (int) $lesson['id_emploi'] ?>/modifier">Modifier</a>
+                                                    <a class="btn btn-sm btn-outline-dark" href="/emploi-du-temps/<?= (int) $lesson['id_emploi'] ?>/modifier">Modifier</a>
                                                     <form method="post" action="/emploi-du-temps/<?= (int) $lesson['id_emploi'] ?>/supprimer" class="d-inline confirm-delete" data-confirm="Confirmer la suppression définitive de ce créneau ?">
                                                         <?= $csrfField ?>
                                                         <button class="btn btn-sm btn-outline-danger" type="submit">Supprimer</button>

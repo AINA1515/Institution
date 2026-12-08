@@ -1,0 +1,145 @@
+<?php
+
+declare(strict_types=1);
+
+namespace app\Controllers\School;
+
+use app\Models\School\ClasseModel;
+use app\Models\School\PersonneModel;
+use app\Services\Auth\AuthorizationService;
+use app\Utils\Csrf;
+use app\Utils\Flash;
+
+/**
+ * Consultation et modification des profils.
+ *
+ * Un élève ne peut voir que son profil ; un professeur peut consulter la fiche
+ * d'un élève ; un administrateur peut consulter et modifier tous les profils.
+ */
+final class ProfileController extends Controller
+{
+    public function showOwn(): void
+    {
+        $user = $this->requireUser();
+        if ($user === null) {
+            return;
+        }
+
+        $this->app->redirect('/profil/' . (int) $user['id_personne']);
+    }
+
+    public function show(string $id): void
+    {
+        $user = $this->requireUser();
+        if ($user === null) {
+            return;
+        }
+
+        $profile = $this->personnes()->findPublicProfile((int) $id);
+        if ($profile === null) {
+            $this->notFound('Ce profil n’existe pas.');
+
+            return;
+        }
+
+        if ($this->authorization()->can($user, AuthorizationService::VIEW_PROFILE, $profile) === false) {
+            $this->forbidden('Vous ne pouvez consulter que votre propre profil (ou un élève si vous êtes professeur).');
+
+            return;
+        }
+
+        $classes = new ClasseModel($this->app->db());
+
+        $this->render('profile', [
+            'user'       => $user,
+            'profile'    => $profile,
+            'accessRole' => $this->authorization()->accessRole($user),
+            'canEdit'    => $this->authorization()->can($user, AuthorizationService::UPDATE_PROFILE, $profile),
+            'classes'    => $classes->forPersonne((int) $profile['id_personne']),
+        ]);
+    }
+
+    public function edit(string $id): void
+    {
+        $user = $this->requireUser();
+        if ($user === null) {
+            return;
+        }
+
+        $profile = $this->personnes()->findPublicProfile((int) $id);
+        if ($profile === null) {
+            $this->notFound('Ce profil n’existe pas.');
+
+            return;
+        }
+
+        if ($this->authorization()->can($user, AuthorizationService::UPDATE_PROFILE, $profile) === false) {
+            $this->forbidden('Vous ne pouvez modifier que votre propre profil.');
+
+            return;
+        }
+
+        $this->render('edit_profile', ['profile' => $profile]);
+    }
+
+    public function update(string $id): void
+    {
+        $user = $this->requireUser();
+        if ($user === null) {
+            return;
+        }
+
+        $personneId = (int) $id;
+        $profile = $this->personnes()->findPublicProfile($personneId);
+        if ($profile === null) {
+            $this->notFound('Ce profil n’existe pas.');
+
+            return;
+        }
+
+        if ($this->authorization()->can($user, AuthorizationService::UPDATE_PROFILE, $profile) === false) {
+            $this->forbidden('Vous ne pouvez modifier que votre propre profil.');
+
+            return;
+        }
+
+        $data = $this->app->request()->data->getData();
+        if (Csrf::validate(isset($data['_csrf']) ? (string) $data['_csrf'] : null) === false) {
+            Flash::set('error', 'Votre session a expiré. Merci de réessayer.');
+            $this->app->redirect('/profil/' . $personneId . '/modifier');
+
+            return;
+        }
+
+        // Seuls ces champs sont lus : un rôle, un e-mail ou un mot de passe
+        // envoyé par le client est ignoré.
+        $this->personnes()->updateProfile($personneId, $this->profileFields($data));
+
+        Flash::set('success', 'Profil mis à jour.');
+        $this->app->redirect('/profil/' . $personneId);
+    }
+
+    /**
+     * @param array<string,mixed> $data
+     * @return array<string,string|null>
+     */
+    private function profileFields(array $data): array
+    {
+        $fields = [];
+
+        foreach (['nom', 'prenom', 'telephone', 'adresse'] as $field) {
+            $value = isset($data[$field]) && is_scalar($data[$field])
+                ? trim((string) $data[$field])
+                : '';
+
+            $fields[$field] = $value === '' ? null : substr($value, 0, 255);
+        }
+
+        return $fields;
+    }
+
+    private function personnes(): PersonneModel
+    {
+        return new PersonneModel($this->app->db());
+    }
+}

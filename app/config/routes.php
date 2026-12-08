@@ -4,12 +4,43 @@ use flight\Engine;
 use flight\net\Router;
 use app\Utils\View;
 
+
+use app\Controllers\School\ProfileController;
+use app\Controllers\School\StudentController;
+use app\Controllers\School\UserController;
+
 /**
  * @var Router $router
  * @var Engine $app
  */
 
 
-$router->get('/', function () use ($app) {
-    View::render($app, 'Views/hello');
+// $router->get('/', function () use ($app) {
+//     View::render($app, 'Views/hello');
+// });
+
+// ---------------------------------------------------------------
+// Pages scolaires (personne, rôle, classes, matières...)
+// ---------------------------------------------------------------
+$router->get('/profil/@id', function ($id) use ($app) {
+    (new ProfileController($app))->show($id);
+});
+
+$router->get('/profil/@id/modifier', function ($id) use ($app) {
+    (new ProfileController($app))->edit($id);
+});
+$router->post('/profil/@id/modifier', function ($id) use ($app) {
+    (new ProfileController($app))->update($id);
+});
+
+$router->get('/profil', function () use ($app) {
+    (new ProfileController($app))->showOwn();
+});
+
+$router->get('/utilisateurs', function () use ($app) {
+    (new UserController($app))->index();
+});
+
+$router->get('/eleves', function () use ($app) {
+    (new StudentController($app))->index();
 });

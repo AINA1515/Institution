@@ -5,6 +5,7 @@ require __DIR__ . '/../Auth/partials/auth_header.php';
 $user = $user ?? [];
 $profile = $profile ?? [];
 $classes = $classes ?? [];
+$reservations = (array) ($reservations ?? []);
 $canEdit = $canEdit ?? false;
 $accessRole = $accessRole ?? 'aucun';
 
@@ -72,6 +73,23 @@ $backLabel = $isAdmin ? 'Retour aux utilisateurs' : ($isProf ? 'Retour aux élè
                         <?php endif; ?>
                     </dd>
                 </dl>
+
+                <h2 id="reservations" class="h5 border-top pt-3">Réservations de livres</h2>
+                <?php if ($reservations === []): ?>
+                    <p class="text-muted">Aucune réservation.</p>
+                <?php else: ?>
+                    <div class="table-responsive mb-4"><table class="table table-sm align-middle">
+                        <thead><tr><th>N°</th><th>Date</th><th>Statut</th><th>Retrait avant le</th><th>Total</th><th></th></tr></thead>
+                        <tbody><?php foreach ($reservations as $reservation): ?><tr>
+                            <td>#<?= (int) $reservation['id_reservation'] ?></td>
+                            <td><?= htmlspecialchars((string) $reservation['date_reservation'], ENT_QUOTES, 'UTF-8') ?></td>
+                            <td><?= htmlspecialchars((string) $reservation['statut'], ENT_QUOTES, 'UTF-8') ?></td>
+                            <td><?= htmlspecialchars((string) $reservation['date_limite_retrait'], ENT_QUOTES, 'UTF-8') ?></td>
+                            <td><?= number_format((float) $reservation['total'], 0, ',', ' ') ?> Ar</td>
+                            <td><a class="btn btn-sm btn-outline-dark" href="/reservations/<?= (int) $reservation['id_reservation'] ?>/confirmation">Détails</a></td>
+                        </tr><?php endforeach; ?></tbody>
+                    </table></div>
+                <?php endif; ?>
 
                 <div class="d-flex flex-wrap gap-2">
                     <a class="btn btn-outline-secondary" href="<?= htmlspecialchars($backLink, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($backLabel, ENT_QUOTES, 'UTF-8') ?></a>

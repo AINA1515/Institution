@@ -159,4 +159,21 @@ final class ReservationModel
 
         return ['reservation' => $reservation, 'lines' => $lines];
     }
+
+    /** @return list<array<string,mixed>> */
+    public function forPersonne(int $personId): array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT r.id_reservation, r.statut, r.total, r.date_reservation, r.date_limite_retrait,
+                    COUNT(rl.id_reservation_ligne) AS nb_lignes
+             FROM reservation r
+             LEFT JOIN reservation_ligne rl ON rl.id_reservation = r.id_reservation
+             WHERE r.id_personne = :personne
+             GROUP BY r.id_reservation
+             ORDER BY r.date_reservation DESC'
+        );
+        $stmt->execute([':personne' => $personId]);
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
 }

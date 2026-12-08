@@ -72,6 +72,9 @@ $navClass = static function (string $prefix) use ($currentPath): string {
                     <li class="nav-item">
                         <a class="<?= $navClass('/reservations') ?>" href="/reservations/ajouter">Réserver des livres</a>
                     </li>
+                    <li class="nav-item">
+                        <a class="<?= $navClass('/profil') ?>" href="/profil#reservations">Mes réservations</a>
+                    </li>
 
                     <li class="nav-item">
                         <a class="<?= $navClass('/notes') ?>" href="/notes">Notes</a>

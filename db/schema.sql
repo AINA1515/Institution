@@ -214,3 +214,66 @@ CREATE TABLE produit (
             );
 CREATE INDEX idx_produit_categorie ON produit(id_categorie);
 CREATE INDEX idx_produit_titre ON produit(titre);
+CREATE TABLE reservation (
+    id_reservation INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_personne INTEGER NOT NULL,
+    statut TEXT NOT NULL DEFAULT 'brouillon' CHECK (
+        statut IN ('brouillon', 'confirmee', 'retiree', 'annulee')
+    ),
+    total REAL NOT NULL DEFAULT 0 CHECK (total >= 0),
+    date_reservation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    date_limite_retrait TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_personne) REFERENCES personne(id_personne) ON DELETE CASCADE ON UPDATE CASCADE
+);
+CREATE INDEX idx_reservation_personne ON reservation(id_personne);
+CREATE INDEX idx_reservation_statut ON reservation(statut);
+CREATE INDEX idx_reservation_date ON reservation(date_reservation);
+CREATE TABLE reservation_ligne (
+    id_reservation_ligne INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_reservation INTEGER NOT NULL,
+    id_produit INTEGER NOT NULL,
+    quantite INTEGER NOT NULL CHECK (quantite > 0),
+    prix_unitaire REAL NOT NULL CHECK (prix_unitaire >= 0),
+    UNIQUE (id_reservation, id_produit),
+    FOREIGN KEY (id_reservation) REFERENCES reservation(id_reservation) ON DELETE CASCADE ON UPDATE CASCADE,
+    FOREIGN KEY (id_produit) REFERENCES produit(id_produit) ON DELETE RESTRICT ON UPDATE CASCADE
+);
+CREATE INDEX idx_reservation_ligne_produit ON reservation_ligne(id_produit);
+CREATE TRIGGER trg_reservation_ligne_after_insert
+AFTER INSERT ON reservation_ligne
+BEGIN
+    UPDATE reservation
+    SET total = COALESCE(
+        (SELECT SUM(quantite * prix_unitaire)
+         FROM reservation_ligne
+         WHERE reservation_ligne.id_reservation = NEW.id_reservation),
+        0
+    ), updated_at = CURRENT_TIMESTAMP
+    WHERE id_reservation = NEW.id_reservation;
+END;
+CREATE TRIGGER trg_reservation_ligne_after_update
+AFTER UPDATE ON reservation_ligne
+BEGIN
+    UPDATE reservation
+    SET total = COALESCE(
+        (SELECT SUM(quantite * prix_unitaire)
+         FROM reservation_ligne
+         WHERE reservation_ligne.id_reservation = reservation.id_reservation),
+        0
+    ), updated_at = CURRENT_TIMESTAMP
+    WHERE id_reservation IN (OLD.id_reservation, NEW.id_reservation);
+END;
+CREATE TRIGGER trg_reservation_ligne_after_delete
+AFTER DELETE ON reservation_ligne
+BEGIN
+    UPDATE reservation
+    SET total = COALESCE(
+        (SELECT SUM(quantite * prix_unitaire)
+         FROM reservation_ligne
+         WHERE id_reservation = OLD.id_reservation),
+        0
+    ), updated_at = CURRENT_TIMESTAMP
+    WHERE id_reservation = OLD.id_reservation;
+END;

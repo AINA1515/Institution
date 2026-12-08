@@ -138,12 +138,12 @@ Contexte du niveau 2 : vente de livres avec réservation seulement. Le client r�
 
 ## Étape 18 : Niveau 2, réservations et lignes de réservation
 
-- [ ] Migration `reservation` (personne, statut, total, date de réservation, date limite de retrait)
-- [ ] Migration `reservation_ligne` (réservation, livre, quantité, `prix_unitaire`)
-- [ ] Création d'une réservation avec plusieurs livres et quantités
-- [ ] Prix du livre copié dans la ligne (`prix_unitaire`)
-- [ ] Total recalculé à chaque modification des lignes
-- [ ] Refus si la quantité demandée dépasse le stock
+- [x] Migration `reservation` (personne, statut, total, date de réservation, date limite de retrait)
+- [x] Migration `reservation_ligne` (réservation, livre, quantité, `prix_unitaire`)
+- [x] Création d'une réservation avec plusieurs livres et quantités
+- [x] Prix du livre copié dans la ligne (`prix_unitaire`)
+- [x] Total recalculé à chaque modification des lignes
+- [x] Refus si la quantité demandée dépasse le stock
 - [ ] Stock réduit à la confirmation de la réservation, remis en stock à l'annulation ou à l'expiration
 - [ ] Statuts : brouillon, confirmée, retirée, annulée, avec les changements autorisés
 - [ ] Aucun paiement en ligne : message "paiement et retrait en magasin" sur la confirmation

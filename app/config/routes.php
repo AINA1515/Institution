@@ -13,6 +13,7 @@ use app\Controllers\School\StudentController;
 use app\Controllers\School\UserController;
 use app\Controllers\School\CategorieController;
 use app\Controllers\School\ProduitController;
+use app\Controllers\School\ReservationController;
 use app\Middleware\SecurityHeadersMiddleware;
 use flight\Engine;
 use flight\net\Router;
@@ -170,6 +171,9 @@ $router->group('', function (Router $router) use ($app) {
     $router->get('/livres/@id/modifier', function ($id) use ($app) { (new ProduitController($app))->edit($id); });
     $router->post('/livres/@id/modifier', function ($id) use ($app) { (new ProduitController($app))->save((int)$id); });
     $router->post('/livres/@id/supprimer', function ($id) use ($app) { (new ProduitController($app))->delete($id); });
+    $router->get('/reservations/ajouter', function () use ($app) { (new ReservationController($app))->create(); });
+    $router->post('/reservations/ajouter', function () use ($app) { (new ReservationController($app))->store(); });
+    $router->get('/reservations/@id/confirmation', function ($id) use ($app) { (new ReservationController($app))->confirmation($id); });
     $router->get('/emploi-du-temps/ajouter', function () use ($app) { (new EmploiDuTempsController($app))->create(); });
     $router->post('/emploi-du-temps/ajouter', function () use ($app) { (new EmploiDuTempsController($app))->store(); });
     $router->get('/emploi-du-temps/@id/modifier', function ($id) use ($app) { (new EmploiDuTempsController($app))->edit($id); });

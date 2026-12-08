@@ -70,6 +70,10 @@ $navClass = static function (string $prefix) use ($currentPath): string {
                     <?php endif; ?>
 
                     <li class="nav-item">
+                        <a class="<?= $navClass('/reservations') ?>" href="/reservations/ajouter">Réserver des livres</a>
+                    </li>
+
+                    <li class="nav-item">
                         <a class="<?= $navClass('/notes') ?>" href="/notes">Notes</a>
                     </li>
                     <li class="nav-item">

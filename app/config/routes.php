@@ -9,6 +9,7 @@ use app\Controllers\School\ProfileController;
 use app\Controllers\School\StudentController;
 use app\Controllers\School\UserController;
 use app\Controllers\Auth\AuthController;
+use app\Controllers\School\DashboardController;
 
 /**
  * @var Router $router
@@ -29,51 +30,55 @@ $router->group('', function (Router $router) use ($app) {
     });
 
 
-// ---------------------------------------------------------------
-// Authentification web
-// ---------------------------------------------------------------
-$router->get('/inscription', function () use ($app) {
-    (new AuthController($app))->showRegister();
-});
-$router->post('/inscription', function () use ($app) {
-    (new AuthController($app))->register();
-});
+    // ---------------------------------------------------------------
+    // Authentification web
+    // ---------------------------------------------------------------
+    $router->get('/inscription', function () use ($app) {
+        (new AuthController($app))->showRegister();
+    });
+    $router->post('/inscription', function () use ($app) {
+        (new AuthController($app))->register();
+    });
 
-$router->get('/connexion', function () use ($app) {
-    (new AuthController($app))->showLogin();
-});
-$router->post('/connexion', function () use ($app) {
-    (new AuthController($app))->login();
-});
+    $router->get('/connexion', function () use ($app) {
+        (new AuthController($app))->showLogin();
+    });
+    $router->post('/connexion', function () use ($app) {
+        (new AuthController($app))->login();
+    });
 
-$router->post('/deconnexion', function () use ($app) {
-    (new AuthController($app))->logout();
-});
+    $router->post('/deconnexion', function () use ($app) {
+        (new AuthController($app))->logout();
+    });
+
+    $router->get('/tableau-de-bord', function () use ($app) {
+        (new DashboardController($app))->index();
+    });
 
 
-// ---------------------------------------------------------------
-// Pages scolaires (personne, rôle, classes, matières...)
-// ---------------------------------------------------------------
-$router->get('/profil/@id', function ($id) use ($app) {
-    (new ProfileController($app))->show($id);
-});
+    // ---------------------------------------------------------------
+    // Pages scolaires (personne, rôle, classes, matières...)
+    // ---------------------------------------------------------------
+    $router->get('/profil/@id', function ($id) use ($app) {
+        (new ProfileController($app))->show($id);
+    });
 
-$router->get('/profil/@id/modifier', function ($id) use ($app) {
-    (new ProfileController($app))->edit($id);
-});
-$router->post('/profil/@id/modifier', function ($id) use ($app) {
-    (new ProfileController($app))->update($id);
-});
+    $router->get('/profil/@id/modifier', function ($id) use ($app) {
+        (new ProfileController($app))->edit($id);
+    });
+    $router->post('/profil/@id/modifier', function ($id) use ($app) {
+        (new ProfileController($app))->update($id);
+    });
 
-$router->get('/profil', function () use ($app) {
-    (new ProfileController($app))->showOwn();
-});
+    $router->get('/profil', function () use ($app) {
+        (new ProfileController($app))->showOwn();
+    });
 
-$router->get('/utilisateurs', function () use ($app) {
-    (new UserController($app))->index();
-});
+    $router->get('/utilisateurs', function () use ($app) {
+        (new UserController($app))->index();
+    });
 
-$router->get('/eleves', function () use ($app) {
-    (new StudentController($app))->index();
-});
+    $router->get('/eleves', function () use ($app) {
+        (new StudentController($app))->index();
+    });
 });

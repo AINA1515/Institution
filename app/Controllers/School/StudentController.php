@@ -58,6 +58,21 @@ final class StudentController extends Controller
         $this->save((int) $id);
     }
 
+    public function delete(string $id): void
+    {
+        if ($this->requireAdmin() === null) return;
+        $data = $this->app->request()->data->getData();
+        if (!Csrf::validate($data['_csrf'] ?? null)) {
+            Flash::set('error', 'Formulaire invalide ou expiré.');
+            $this->app->redirect('/eleves');
+            return;
+        }
+
+        $deleted = (new PersonneModel($this->app->db()))->deleteStudent((int) $id);
+        Flash::set($deleted ? 'success' : 'error', $deleted ? 'Élève supprimé ainsi que ses données liées.' : 'Cet élève n’existe pas.');
+        $this->app->redirect('/eleves');
+    }
+
     private function form(?array $student): void
     {
         if ($this->requireAdmin() === null) return;

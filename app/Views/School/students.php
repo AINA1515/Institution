@@ -41,6 +41,10 @@ $students = $students ?? [];
                                 <a class="btn btn-sm btn-outline-primary" href="/profil/<?= $studentId ?>">Voir</a>
                                 <?php if (in_array('admin', array_map('strtolower', (array) ($currentUser['roles'] ?? [])), true)): ?>
                                     <a class="btn btn-sm btn-outline-secondary" href="/eleves/<?= $studentId ?>/modifier">Modifier</a>
+                                    <form method="post" action="/eleves/<?= $studentId ?>/supprimer" class="d-inline confirm-delete" data-confirm="Confirmer la suppression définitive de cet élève et de toutes ses données ?">
+                                        <?= $csrfField ?>
+                                        <button class="btn btn-sm btn-outline-danger" type="submit">Supprimer</button>
+                                    </form>
                                 <?php endif; ?>
                             </td>
                         </tr>
@@ -51,4 +55,11 @@ $students = $students ?? [];
     </div>
 </div>
 
+<script nonce="<?= htmlspecialchars((string) ($cspNonce ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+document.querySelectorAll('.confirm-delete').forEach(function (form) {
+    form.addEventListener('submit', function (event) {
+        if (!window.confirm(form.dataset.confirm || 'Confirmer la suppression ?')) event.preventDefault();
+    });
+});
+</script>
 <?php require __DIR__ . '/../Auth/partials/auth_footer.php'; ?>

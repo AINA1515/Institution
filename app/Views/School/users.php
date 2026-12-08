@@ -10,7 +10,10 @@ $profiles = $profiles ?? [];
         <h1 class="h4 mb-1">Utilisateurs</h1>
         <p class="text-muted mb-0">Tous les comptes de l’établissement.</p>
     </div>
-    <a class="btn btn-outline-secondary btn-sm" href="/tableau-de-bord">Retour au tableau de bord</a>
+    <div class="d-flex gap-2">
+        <a class="btn btn-primary btn-sm" href="/utilisateurs/ajouter">Créer un utilisateur</a>
+        <a class="btn btn-outline-secondary btn-sm" href="/tableau-de-bord">Retour au tableau de bord</a>
+    </div>
 </div>
 
 <div class="card shadow-sm">
@@ -35,7 +38,15 @@ $profiles = $profiles ?? [];
                             <td><?= htmlspecialchars(trim((string) ($profile['prenom'] ?? '') . ' ' . (string) ($profile['nom'] ?? '')), ENT_QUOTES, 'UTF-8') ?></td>
                             <td><?= htmlspecialchars(implode(', ', (array) ($profile['roles'] ?? [])) ?: '—', ENT_QUOTES, 'UTF-8') ?></td>
                             <td class="text-end">
-                                <a class="btn btn-sm btn-outline-primary" href="/profil/<?= $profileId ?>">Voir</a>
+                                <div class="d-inline-flex gap-1">
+                                    <a class="btn btn-sm btn-outline-secondary" href="/profil/<?= $profileId ?>">Voir</a>
+                                    <a class="btn btn-sm btn-outline-primary" href="/utilisateurs/<?= $profileId ?>/modifier">Modifier</a>
+                                    <form method="post" action="/utilisateurs/<?= $profileId ?>/supprimer" class="d-inline"
+                                          onsubmit="return confirm('Supprimer cet utilisateur ? Cette action est définitive.');">
+                                        <?= $csrfField ?>
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
                     <?php endforeach; ?>

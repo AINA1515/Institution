@@ -200,6 +200,79 @@ class PersonneModel
         }
     }
 
+    /**
+     * Met à jour les informations de compte et remplace les rôles d'une personne.
+     * Utilisé par l'administration uniquement.
+     *
+     * @param array<string,mixed> $fields
+     */
+    public function updateAccount(int $id, array $fields, string $role, ?string $passwordHash = null): bool
+    {
+        $this->db->beginTransaction();
+
+        try {
+            $sql = 'UPDATE personne SET email = :email, nom = :nom, prenom = :prenom,
+                        telephone = :telephone, adresse = :adresse, updated_at = :now';
+            if ($passwordHash !== null) {
+                $sql .= ', password_hash = :password_hash,
+                         session_version = session_version + 1,
+                         failed_login_attempts = 0, locked_until = NULL';
+            }
+            $sql .= ' WHERE id_personne = :id';
+
+            $params = [
+                ':email' => $fields['email'],
+                ':nom' => $fields['nom'],
+                ':prenom' => $fields['prenom'],
+                ':telephone' => $fields['telephone'],
+                ':adresse' => $fields['adresse'],
+                ':now' => self::now(),
+                ':id' => $id,
+            ];
+            if ($passwordHash !== null) {
+                $params[':password_hash'] = $passwordHash;
+            }
+
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute($params);
+            if ($stmt->rowCount() === 0 && $this->findById($id) === null) {
+                $this->db->rollBack();
+                return false;
+            }
+
+            $delete = $this->db->prepare('DELETE FROM role_personne WHERE id_personne = :id');
+            $delete->execute([':id' => $id]);
+            $this->roles->assign($id, $role);
+            $this->db->commit();
+
+            return true;
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    public function countWithRole(string $roleCode): int
+    {
+        $stmt = $this->db->prepare(
+            'SELECT COUNT(*) FROM role_personne rp
+             INNER JOIN role r ON r.id_role = rp.id_role WHERE r.code = :code'
+        );
+        $stmt->execute([':code' => $roleCode]);
+
+        return (int) $stmt->fetchColumn();
+    }
+
+    public function delete(int $id): bool
+    {
+        $stmt = $this->db->prepare('DELETE FROM personne WHERE id_personne = :id');
+        $stmt->execute([':id' => $id]);
+
+        return $stmt->rowCount() > 0;
+    }
+
     public function markEmailVerified(int $id): void
     {
         $stmt = $this->db->prepare(

@@ -5,30 +5,249 @@ declare(strict_types=1);
 namespace app\Controllers\School;
 
 use app\Models\School\PersonneModel;
+use app\Models\School\RoleModel;
 use app\Services\Auth\AuthorizationService;
+use app\Utils\Csrf;
+use app\Utils\Flash;
+use app\Utils\Validator;
+use PDOException;
 
-/**
- * Annuaire des utilisateurs, réservé aux administrateurs.
- */
+/** Gestion des comptes, réservée aux administrateurs. */
 final class UserController extends Controller
 {
     public function index(): void
     {
-        $user = $this->requireUser();
-        if ($user === null) {
+        if ($this->requireAdmin() === null) {
             return;
         }
-
-        if ($this->authorization()->can($user, AuthorizationService::LIST_USERS) === false) {
-            $this->forbidden('Cette page est réservée aux administrateurs.');
-
-            return;
-        }
-
-        $personnes = new PersonneModel($this->app->db());
 
         $this->render('users', [
-            'profiles' => $personnes->allPublicProfiles(),
+            'profiles' => $this->personnes()->allPublicProfiles(),
         ]);
+    }
+
+    public function create(): void
+    {
+        if ($this->requireAdmin() === null) {
+            return;
+        }
+
+        $this->render('user_form', ['mode' => 'create', 'roles' => $this->roles()->all(), 'profile' => []]);
+    }
+
+    public function store(): void
+    {
+        if ($this->requireAdmin() === null) {
+            return;
+        }
+
+        $data = $this->app->request()->data->getData();
+        if (!$this->validCsrf($data)) {
+            $this->app->redirect('/utilisateurs/ajouter');
+            return;
+        }
+
+        [$fields, $role, $password, $errors] = $this->validatedFields($data, true);
+        if ($errors !== []) {
+            $this->renderForm('create', $fields, $role, $errors);
+            return;
+        }
+
+        try {
+            $personId = $this->personnes()->create(
+                $fields['email'], password_hash($password, PASSWORD_DEFAULT),
+                $fields['nom'], $fields['prenom'], $role
+            );
+            $this->personnes()->updateProfile($personId, [
+                'telephone' => $fields['telephone'], 'adresse' => $fields['adresse'],
+            ]);
+            $this->personnes()->markEmailVerified($personId);
+        } catch (PDOException $e) {
+            $this->renderForm('create', $fields, $role, ['Cette adresse e-mail est déjà utilisée.']);
+            return;
+        }
+
+        Flash::set('success', 'Utilisateur créé.');
+        $this->app->redirect('/utilisateurs');
+    }
+
+    public function edit(string $id): void
+    {
+        if ($this->requireAdmin() === null) {
+            return;
+        }
+
+        $profile = $this->personnes()->findPublicProfile((int) $id);
+        if ($profile === null) {
+            $this->notFound('Cet utilisateur n’existe pas.');
+            return;
+        }
+
+        $this->render('user_form', ['mode' => 'edit', 'roles' => $this->roles()->all(), 'profile' => $profile]);
+    }
+
+    public function update(string $id): void
+    {
+        $admin = $this->requireAdmin();
+        if ($admin === null) {
+            return;
+        }
+
+        $personId = (int) $id;
+        $people = $this->personnes();
+        $profile = $people->findPublicProfile($personId);
+        if ($profile === null) {
+            $this->notFound('Cet utilisateur n’existe pas.');
+            return;
+        }
+
+        $data = $this->app->request()->data->getData();
+        if (!$this->validCsrf($data)) {
+            $this->app->redirect('/utilisateurs/' . $personId . '/modifier');
+            return;
+        }
+
+        [$fields, $role, $password, $errors] = $this->validatedFields($data, false);
+        if ($errors !== [] || ($role !== 'admin' && in_array('admin', $profile['roles'], true)
+                && $people->countWithRole('admin') <= 1)) {
+            if ($errors === []) {
+                $errors[] = 'Le dernier administrateur doit conserver son rôle.';
+            }
+            $fields['id_personne'] = $personId;
+            $fields['roles'] = $profile['roles'];
+            $this->renderForm('edit', $fields, $role, $errors);
+            return;
+        }
+
+        try {
+            $updated = $people->updateAccount(
+                $personId, $fields, $role,
+                $password === '' ? null : password_hash($password, PASSWORD_DEFAULT)
+            );
+        } catch (PDOException $e) {
+            $fields['id_personne'] = $personId;
+            $this->renderForm('edit', $fields, $role, ['Cette adresse e-mail est déjà utilisée.']);
+            return;
+        }
+
+        if (!$updated) {
+            $this->notFound('Cet utilisateur n’existe pas.');
+            return;
+        }
+
+        Flash::set('success', 'Utilisateur mis à jour.');
+        $this->app->redirect('/utilisateurs');
+    }
+
+    public function delete(string $id): void
+    {
+        $admin = $this->requireAdmin();
+        if ($admin === null) {
+            return;
+        }
+
+        $personId = (int) $id;
+        $people = $this->personnes();
+        $profile = $people->findPublicProfile($personId);
+        if ($profile === null) {
+            $this->notFound('Cet utilisateur n’existe pas.');
+            return;
+        }
+
+        $data = $this->app->request()->data->getData();
+        if (!$this->validCsrf($data)) {
+            $this->app->redirect('/utilisateurs');
+            return;
+        }
+
+        if ($personId === (int) ($admin['id_personne'] ?? 0)) {
+            Flash::set('error', 'Vous ne pouvez pas supprimer votre propre compte.');
+        } elseif (in_array('admin', $profile['roles'], true) && $people->countWithRole('admin') <= 1) {
+            Flash::set('error', 'Impossible de supprimer le dernier administrateur.');
+        } elseif ($people->delete($personId)) {
+            Flash::set('success', 'Utilisateur supprimé.');
+        } else {
+            Flash::set('error', 'La suppression a échoué.');
+        }
+
+        $this->app->redirect('/utilisateurs');
+    }
+
+    private function requireAdmin(): ?array
+    {
+        $user = $this->requireUser();
+        if ($user === null) {
+            return null;
+        }
+
+        if (!$this->authorization()->can($user, AuthorizationService::LIST_USERS)) {
+            $this->forbidden('Cette action est réservée aux administrateurs.');
+            return null;
+        }
+
+        return $user;
+    }
+
+    private function validCsrf(array $data): bool
+    {
+        if (Csrf::validate(isset($data['_csrf']) ? (string) $data['_csrf'] : null)) {
+            return true;
+        }
+        Flash::set('error', 'Votre session a expiré. Merci de réessayer.');
+        return false;
+    }
+
+    /** @return array{array<string,mixed>,string,string,list<string>} */
+    private function validatedFields(array $data, bool $passwordRequired): array
+    {
+        $fields = [];
+        foreach (['email', 'nom', 'prenom', 'telephone', 'adresse'] as $field) {
+            $fields[$field] = isset($data[$field]) && is_scalar($data[$field]) ? trim((string) $data[$field]) : '';
+        }
+        $fields['email'] = Validator::normalizeEmail($fields['email']);
+        $role = isset($data['role']) && is_scalar($data['role']) ? trim((string) $data['role']) : '';
+        $password = isset($data['password']) && is_scalar($data['password']) ? (string) $data['password'] : '';
+        $errors = [];
+
+        if (!Validator::isValidEmail($fields['email'])) {
+            $errors[] = 'Veuillez saisir une adresse e-mail valide.';
+        }
+        foreach (['nom' => 'nom', 'prenom' => 'prénom'] as $field => $label) {
+            if ($fields[$field] === '' || mb_strlen($fields[$field]) > 255) {
+                $errors[] = 'Le ' . $label . ' est obligatoire et doit contenir au plus 255 caractères.';
+            }
+        }
+        foreach (['telephone', 'adresse'] as $field) {
+            if (mb_strlen($fields[$field]) > 255) {
+                $errors[] = 'Le téléphone et l’adresse ne doivent pas dépasser 255 caractères.';
+            }
+            $fields[$field] = $fields[$field] === '' ? null : $fields[$field];
+        }
+        if ($this->roles()->findByCode($role) === null) {
+            $errors[] = 'Veuillez choisir un rôle valide.';
+        }
+        if ($passwordRequired || $password !== '') {
+            $errors = array_merge($errors, Validator::passwordErrors($password));
+        }
+
+        return [$fields, $role, $password, array_values(array_unique($errors))];
+    }
+
+    private function renderForm(string $mode, array $profile, string $selectedRole, array $errors): void
+    {
+        $this->render('user_form', [
+            'mode' => $mode, 'profile' => $profile, 'roles' => $this->roles()->all(),
+            'selectedRole' => $selectedRole, 'errors' => $errors,
+        ]);
+    }
+
+    private function personnes(): PersonneModel
+    {
+        return new PersonneModel($this->app->db());
+    }
+
+    private function roles(): RoleModel
+    {
+        return new RoleModel($this->app->db());
     }
 }

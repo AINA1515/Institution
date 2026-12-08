@@ -95,6 +95,21 @@ $router->group('', function (Router $router) use ($app) {
     $router->get('/utilisateurs', function () use ($app) {
         (new UserController($app))->index();
     });
+    $router->get('/utilisateurs/ajouter', function () use ($app) {
+        (new UserController($app))->create();
+    });
+    $router->post('/utilisateurs/ajouter', function () use ($app) {
+        (new UserController($app))->store();
+    });
+    $router->get('/utilisateurs/@id/modifier', function ($id) use ($app) {
+        (new UserController($app))->edit($id);
+    });
+    $router->post('/utilisateurs/@id/modifier', function ($id) use ($app) {
+        (new UserController($app))->update($id);
+    });
+    $router->post('/utilisateurs/@id/supprimer', function ($id) use ($app) {
+        (new UserController($app))->delete($id);
+    });
 
     $router->get('/eleves', function () use ($app) {
         (new StudentController($app))->index();

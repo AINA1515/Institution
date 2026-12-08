@@ -144,6 +144,11 @@ $router->group('', function (Router $router) use ($app) {
         (new MatiereController($app))->show($id);
     });
 
+    $router->get('/notes/ajouter', function () use ($app) { (new NoteController($app))->create(); });
+    $router->post('/notes/ajouter', function () use ($app) { (new NoteController($app))->store(); });
+    $router->get('/notes/@id/modifier', function ($id) use ($app) { (new NoteController($app))->edit($id); });
+    $router->post('/notes/@id/modifier', function ($id) use ($app) { (new NoteController($app))->update($id); });
+    $router->post('/notes/@id/supprimer', function ($id) use ($app) { (new NoteController($app))->delete($id); });
     $router->get('/notes', function () use ($app) {
         (new NoteController($app))->index();
     });

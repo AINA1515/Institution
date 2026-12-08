@@ -41,8 +41,8 @@ $profiles = $profiles ?? [];
                                 <div class="d-inline-flex gap-1">
                                     <a class="btn btn-sm btn-outline-secondary" href="/profil/<?= $profileId ?>">Voir</a>
                                     <a class="btn btn-sm btn-outline-primary" href="/utilisateurs/<?= $profileId ?>/modifier">Modifier</a>
-                                    <form method="post" action="/utilisateurs/<?= $profileId ?>/supprimer" class="d-inline"
-                                          onsubmit="return confirm('Supprimer cet utilisateur ? Cette action est définitive.');">
+                                    <form method="post" action="/utilisateurs/<?= $profileId ?>/supprimer" class="d-inline js-confirm-delete"
+                                          data-user="<?= htmlspecialchars(trim((string) ($profile['prenom'] ?? '') . ' ' . (string) ($profile['nom'] ?? '')), ENT_QUOTES, 'UTF-8') ?>">
                                         <?= $csrfField ?>
                                         <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
                                     </form>
@@ -55,5 +55,16 @@ $profiles = $profiles ?? [];
         </div>
     </div>
 </div>
+
+<script nonce="<?= htmlspecialchars((string) ($cspNonce ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+    document.querySelectorAll('.js-confirm-delete').forEach(function (form) {
+        form.addEventListener('submit', function (event) {
+            const user = form.dataset.user || 'cet utilisateur';
+            if (!window.confirm('Confirmer la suppression de ' + user + ' ? Cette action est définitive.')) {
+                event.preventDefault();
+            }
+        });
+    });
+</script>
 
 <?php require __DIR__ . '/../Auth/partials/auth_footer.php'; ?>

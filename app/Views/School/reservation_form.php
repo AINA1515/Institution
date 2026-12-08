@@ -4,6 +4,7 @@ require __DIR__ . '/../Auth/partials/auth_header.php';
 $products = (array) ($products ?? []);
 $quantities = (array) ($quantities ?? []);
 $errors = (array) ($errors ?? []);
+$fieldErrors = (array) ($fieldErrors ?? []);
 ?>
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
@@ -42,7 +43,7 @@ $errors = (array) ($errors ?? []);
                         </tr>
                     </thead>
                     <tbody>
-                        <?php foreach ($products as $product): ?>
+                        <?php foreach ($products as $productIndex => $product): ?>
                             <?php $productId = (int) $product['id_produit']; ?>
                             <tr>
                                 <td>
@@ -60,6 +61,7 @@ $errors = (array) ($errors ?? []);
                                            name="quantites[<?= $productId ?>]" min="0" max="<?= (int) $product['stock'] ?>" step="1"
                                            value="<?= htmlspecialchars((string) ($quantities[$productId] ?? ''), ENT_QUOTES, 'UTF-8') ?>"
                                            aria-label="Quantité pour <?= htmlspecialchars((string) $product['titre'], ENT_QUOTES, 'UTF-8') ?>">
+                                    <?php if (isset($fieldErrors[(string) $productId])): ?><div class="invalid-feedback d-block"><?= htmlspecialchars((string) $fieldErrors[(string) $productId], ENT_QUOTES, 'UTF-8') ?></div><?php elseif ($productIndex === array_key_first($products) && $errors !== []): ?><div class="invalid-feedback d-block"><?= htmlspecialchars((string) $errors[0], ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
                                 </td>
                             </tr>
                         <?php endforeach; ?>

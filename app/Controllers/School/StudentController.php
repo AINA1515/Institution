@@ -75,7 +75,7 @@ final class StudentController extends Controller
     private function form(?array $student): void
     {
         if ($this->requireAdmin() === null) return;
-        $this->render('student_form', ['student' => $student ?? [], 'edit' => $student !== null]);
+        $this->render('student_form', ['student' => $student ?? [], 'edit' => $student !== null, 'errors' => []]);
     }
 
     private function save(?int $id): void
@@ -83,13 +83,23 @@ final class StudentController extends Controller
         if ($this->requireAdmin() === null) return;
         $data = $this->app->request()->data->getData();
         if (!Csrf::validate($data['_csrf'] ?? null)) { Flash::set('error', 'Formulaire invalide ou expiré.'); $this->app->redirect($id ? '/eleves/' . $id . '/modifier' : '/eleves/ajouter'); return; }
-        foreach (['email', 'nom', 'prenom'] as $field) if (trim((string) ($data[$field] ?? '')) === '') { Flash::set('error', 'Les champs e-mail, nom et prénom sont obligatoires.'); $this->app->redirect($id ? '/eleves/' . $id . '/modifier' : '/eleves/ajouter'); return; }
-        if ($id === null && strlen((string) ($data['password'] ?? '')) < 8) { Flash::set('error', 'Le mot de passe doit contenir au moins 8 caractères.'); $this->app->redirect('/eleves/ajouter'); return; }
+        $fields = [];
+        foreach (['email', 'nom', 'prenom', 'matricule', 'date_naissance', 'sexe', 'telephone', 'adresse'] as $field) {
+            $fields[$field] = isset($data[$field]) && is_scalar($data[$field]) ? trim((string) $data[$field]) : '';
+        }
+        $fields['password'] = (string) ($data['password'] ?? '');
+        $errors = [];
+        foreach (['email' => 'e-mail', 'nom' => 'nom', 'prenom' => 'prénom'] as $field => $label) {
+            if ($fields[$field] === '') $errors[$field] = 'Le champ ' . $label . ' est obligatoire.';
+        }
+        if ($fields['email'] !== '' && filter_var($fields['email'], FILTER_VALIDATE_EMAIL) === false) $errors['email'] = 'Veuillez saisir une adresse e-mail valide.';
+        if ($id === null && strlen($fields['password']) < 8) $errors['password'] = 'Le mot de passe doit contenir au moins 8 caractères.';
+        if ($errors !== []) { $fields['id_personne'] = $id ?? 0; $this->render('student_form', ['student' => $fields, 'edit' => $id !== null, 'errors' => $errors]); return; }
         try {
             $model = new PersonneModel($this->app->db());
             if ($id === null) $model->createStudent($data); else $model->updateStudent($id, $data);
             Flash::set('success', $id === null ? 'Élève ajouté.' : 'Élève modifié.'); $this->app->redirect('/eleves');
-        } catch (PDOException $e) { Flash::set('error', 'Cet e-mail ou ce matricule est déjà utilisé.'); $this->app->redirect($id ? '/eleves/' . $id . '/modifier' : '/eleves/ajouter'); }
+        } catch (PDOException $e) { $fields['id_personne'] = $id ?? 0; $this->render('student_form', ['student' => $fields, 'edit' => $id !== null, 'errors' => ['email' => 'Cet e-mail est déjà utilisé.', 'matricule' => 'Ce matricule est déjà utilisé.']]); }
     }
 
     private function requireAdmin(): ?array

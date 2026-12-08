@@ -45,6 +45,7 @@ $old = $old ?? [];
                                 </svg>
                             </button>
                         </div>
+                        <?php if (empty($error) === false): ?><div class="invalid-feedback d-block" role="alert"><?= htmlspecialchars((string) $error, ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
                     </div>
 
                     <button type="submit" class="btn btn-primary w-100">Se connecter</button>

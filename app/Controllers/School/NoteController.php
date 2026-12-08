@@ -192,24 +192,24 @@ final class NoteController extends Controller
         $value = filter_var($input['valeur'], FILTER_VALIDATE_FLOAT);
         $student = $studentId !== false ? (new PersonneModel($this->app->db()))->findPublicProfile((int) $studentId) : null;
         if ($student === null || !in_array(AuthorizationService::ROLE_STUDENT, (array) $student['roles'], true)) {
-            $errors[] = 'Veuillez choisir un élève valide.';
+            $errors['id_personne'] = 'Veuillez choisir un élève valide.';
         }
         if ($subjectId === false || !$this->canManageSubject($user, (int) $subjectId)) {
-            $errors[] = 'Veuillez choisir une matière à laquelle vous avez accès.';
+            $errors['id_matiere'] = 'Veuillez choisir une matière à laquelle vous avez accès.';
         }
         if ($value === false || !is_finite((float) $value) || $value < 0 || $value > 20) {
-            $errors[] = 'La note doit être comprise entre 0 et 20.';
+            $errors['valeur'] = 'La note doit être comprise entre 0 et 20.';
         }
         if (!in_array($input['type_eval'], ['Devoir', 'Examen', 'Controle', 'Projet'], true)) {
-            $errors[] = 'Veuillez choisir un type d’évaluation valide.';
+            $errors['type_eval'] = 'Veuillez choisir un type d’évaluation valide.';
         }
         $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $input['date_eval']);
         if ($date === false || $date->format('Y-m-d') !== $input['date_eval']) {
-            $errors[] = 'Veuillez saisir une date d’évaluation valide.';
+            $errors['date_eval'] = 'Veuillez saisir une date d’évaluation valide.';
         }
 
         if ($errors !== []) {
-            $this->renderNoteForm($user, $input, $id !== null, array_values(array_unique($errors)), $id);
+            $this->renderNoteForm($user, $input, $id !== null, $errors, $id);
             return;
         }
 
@@ -227,7 +227,7 @@ final class NoteController extends Controller
             Flash::set('success', $id === null ? 'Note ajoutée.' : 'Note modifiée.');
             $this->app->redirect('/notes');
         } catch (PDOException $e) {
-            $this->renderNoteForm($user, $input, $id !== null, ['La note n’a pas pu être enregistrée.'], $id);
+            $this->renderNoteForm($user, $input, $id !== null, ['date_eval' => 'La note n’a pas pu être enregistrée.'], $id);
         }
     }
 

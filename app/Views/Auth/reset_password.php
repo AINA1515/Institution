@@ -2,6 +2,8 @@
 $title = 'Nouveau mot de passe';
 require __DIR__ . '/partials/auth_header.php';
 $token = $token ?? '';
+$messages = (array) ($errors ?? []);
+$passwordError = $messages === [] ? null : implode(' ', array_map('strval', $messages));
 ?>
 
 <div class="row justify-content-center">
@@ -14,15 +16,7 @@ $token = $token ?? '';
                     <div class="alert alert-danger" role="alert"><?= htmlspecialchars((string) $error, ENT_QUOTES, 'UTF-8') ?></div>
                 <?php endif; ?>
 
-                <?php if (empty($errors) === false): ?>
-                    <div class="alert alert-danger" role="alert">
-                        <ul class="mb-0 ps-3">
-                            <?php foreach ((array) $errors as $message): ?>
-                                <li><?= htmlspecialchars((string) $message, ENT_QUOTES, 'UTF-8') ?></li>
-                            <?php endforeach; ?>
-                        </ul>
-                    </div>
-                <?php endif; ?>
+                <?php if ($messages !== []): ?><div class="alert alert-danger" role="alert">Veuillez corriger les champs signalés.</div><?php endif; ?>
 
                 <?php if ($token !== ''): ?>
                     <form method="post" action="/reinitialiser-mot-de-passe" novalidate>
@@ -34,6 +28,7 @@ $token = $token ?? '';
                             <input type="password" class="form-control" id="password" name="password"
                                    autocomplete="new-password" required>
                             <div class="form-text">Au moins 8 caractères, dont une lettre et un chiffre.</div>
+                            <?php if ($passwordError !== null): ?><div class="invalid-feedback d-block"><?= htmlspecialchars($passwordError, ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
                         </div>
 
                         <div class="mb-3">

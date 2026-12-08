@@ -75,6 +75,7 @@ final class ReservationController extends Controller
         $rawQuantities = $data['quantites'] ?? [];
         $quantities = [];
         $errors = [];
+        $fieldErrors = [];
         if (!is_array($rawQuantities)) {
             $errors[] = 'Les quantités envoyées sont invalides.';
             $rawQuantities = [];
@@ -82,7 +83,7 @@ final class ReservationController extends Controller
             foreach ($rawQuantities as $productId => $rawQuantity) {
                 if (!is_scalar($rawQuantity)) {
                     $rawQuantities[$productId] = '';
-                    $errors[] = 'Une quantité est invalide.';
+                    $fieldErrors[(string) $productId] = 'Saisissez une quantité entière valide.';
                     continue;
                 }
                 $value = trim((string) $rawQuantity);
@@ -93,7 +94,7 @@ final class ReservationController extends Controller
 
                 $quantity = filter_var($value, FILTER_VALIDATE_INT);
                 if ($quantity === false || $quantity < 0) {
-                    $errors[] = 'Saisissez une quantité entière positive ou nulle pour chaque livre.';
+                    $fieldErrors[(string) $productId] = 'Saisissez une quantité entière positive ou nulle.';
                     continue;
                 }
                 if ($quantity === 0) {
@@ -112,8 +113,8 @@ final class ReservationController extends Controller
         if ($quantities === [] && $errors === []) {
             $errors[] = 'Choisissez au moins un livre en indiquant une quantité.';
         }
-        if ($errors !== []) {
-            $this->renderForm((new ProduitModel($this->app->db()))->all(), $rawQuantities, $errors);
+        if ($errors !== [] || $fieldErrors !== []) {
+            $this->renderForm((new ProduitModel($this->app->db()))->all(), $rawQuantities, $errors, $fieldErrors);
             return;
         }
 
@@ -155,7 +156,7 @@ final class ReservationController extends Controller
         $this->render('reservation_confirmation', $reservation);
     }
 
-    private function renderForm(array $products, array $quantities, array $errors): void
+    private function renderForm(array $products, array $quantities, array $errors, array $fieldErrors = []): void
     {
         $availableProducts = array_values(array_filter(
             $products,
@@ -165,6 +166,7 @@ final class ReservationController extends Controller
             'products' => $availableProducts,
             'quantities' => $quantities,
             'errors' => $errors,
+            'fieldErrors' => $fieldErrors,
         ]);
     }
 

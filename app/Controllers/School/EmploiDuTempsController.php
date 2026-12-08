@@ -108,12 +108,13 @@ final class EmploiDuTempsController extends Controller
         Flash::set($deleted ? 'success' : 'error', $deleted ? 'Créneau supprimé.' : 'Ce créneau n’existe pas.');
         $this->app->redirect('/emploi-du-temps');
     }
-    private function form(?array $lesson, bool $edit): void
+    private function form(?array $lesson, bool $edit, array $errors = []): void
     {
         if ($this->requireAdmin() === null) return;
         $db = $this->app->db();
         $this->render('emploi_du_temps_form', [
             'lesson' => $lesson ?? [], 'edit' => $edit,
+            'errors' => $errors,
             'classes' => (new ClasseModel($db))->allWithDetails(),
             'subjects' => (new MatiereModel($db))->allWithDetails(),
             'teachers' => (new PersonneModel($db))->allPublicProfiles(AuthorizationService::ROLE_PROF),
@@ -125,15 +126,17 @@ final class EmploiDuTempsController extends Controller
         $data = $this->app->request()->data->getData();
         $back = $id ? '/emploi-du-temps/' . $id . '/modifier' : '/emploi-du-temps/ajouter';
         if (!Csrf::validate($data['_csrf'] ?? null)) { Flash::set('error', 'Formulaire invalide ou expiré.'); $this->app->redirect($back); return; }
-        foreach (['id_classe','id_matiere','id_prof','jour','heure_debut','heure_fin'] as $field) if (trim((string) ($data[$field] ?? '')) === '') { Flash::set('error', 'Tous les champs obligatoires doivent être remplis.'); $this->app->redirect($back); return; }
+        $errors = [];
+        foreach (['id_classe','id_matiere','id_prof','jour','heure_debut','heure_fin'] as $field) if (trim((string) ($data[$field] ?? '')) === '') $errors[$field] = 'Ce champ est obligatoire.';
         if (empty($data['annee_scolaire'])) {
-            $class = (new ClasseModel($this->app->db()))->findWithDetails((int) $data['id_classe']);
+            $class = (new ClasseModel($this->app->db()))->findWithDetails((int) ($data['id_classe'] ?? 0));
             $data['annee_scolaire'] = $class['annee_scolaire'] ?? '';
         }
-        if ($data['annee_scolaire'] === '') { Flash::set('error', 'La classe sélectionnée est invalide.'); $this->app->redirect($back); return; }
-        if ((string) $data['heure_fin'] <= (string) $data['heure_debut']) { Flash::set('error', 'L’heure de fin doit être postérieure à l’heure de début.'); $this->app->redirect($back); return; }
+        if ($data['annee_scolaire'] === '') $errors['id_classe'] = 'La classe sélectionnée est invalide.';
+        if ((string) ($data['heure_fin'] ?? '') <= (string) ($data['heure_debut'] ?? '')) $errors['heure_fin'] = 'L’heure de fin doit être postérieure à l’heure de début.';
+        if ($errors !== []) { $data['id_emploi'] = $id ?? 0; $this->form($data, $id !== null, $errors); return; }
         try { $model = new EmploiDuTempsModel($this->app->db()); if ($id === null) $model->create($data); else $model->update($id, $data); Flash::set('success', $id === null ? 'Créneau ajouté.' : 'Créneau modifié.'); $this->app->redirect('/emploi-du-temps'); }
-        catch (PDOException $e) { Flash::set('error', 'Ce créneau est en conflit avec un autre cours de la classe ou du professeur.'); $this->app->redirect($back); }
+        catch (PDOException $e) { $data['id_emploi'] = $id ?? 0; $this->form($data, $id !== null, ['heure_debut' => 'Ce créneau est en conflit avec un autre cours de la classe ou du professeur.']); }
     }
     private function requireAdmin(): ?array
     {

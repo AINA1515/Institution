@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace app\Models\School;
 
 use PDO;
+use Throwable;
 
 /**
  * Accès aux notes, avec le nom de la personne et de la matière.
@@ -65,6 +66,72 @@ class NoteModel
         $stmt->execute(array_values($matiereIds));
 
         return array_map([$this, 'mapNote'], $stmt->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    /** @return array<string,mixed>|null */
+    public function find(int $id): ?array
+    {
+        $stmt = $this->db->prepare($this->baseQuery() . ' WHERE n.id_note = :id LIMIT 1');
+        $stmt->execute([':id' => $id]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return $row === false ? null : $this->mapNote($row);
+    }
+
+    /** @param array{id_personne:int,id_matiere:int,valeur:float,type_eval:string,date_eval:string} $data */
+    public function create(array $data): int
+    {
+        $stmt = $this->db->prepare(
+            'INSERT INTO note (id_personne, id_matiere, valeur, type_eval, date_eval)
+             VALUES (:id_personne, :id_matiere, :valeur, :type_eval, :date_eval)'
+        );
+        $stmt->execute([
+            ':id_personne' => $data['id_personne'], ':id_matiere' => $data['id_matiere'],
+            ':valeur' => $data['valeur'], ':type_eval' => $data['type_eval'], ':date_eval' => $data['date_eval'],
+        ]);
+
+        return (int) $this->db->lastInsertId();
+    }
+
+    /** @param array{id_personne:int,id_matiere:int,valeur:float,type_eval:string,date_eval:string} $data */
+    public function update(int $id, array $data): bool
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE note SET id_personne = :id_personne, id_matiere = :id_matiere,
+                             valeur = :valeur, type_eval = :type_eval, date_eval = :date_eval
+             WHERE id_note = :id'
+        );
+        $stmt->execute([
+            ':id_personne' => $data['id_personne'], ':id_matiere' => $data['id_matiere'],
+            ':valeur' => $data['valeur'], ':type_eval' => $data['type_eval'],
+            ':date_eval' => $data['date_eval'], ':id' => $id,
+        ]);
+
+        return $stmt->rowCount() > 0 || $this->find($id) !== null;
+    }
+
+    /**
+     * Les notes n'ont pas de tables enfants. La transaction garantit que la
+     * suppression est atomique; leurs FK sont nettoyées par cascade si leur
+     * élève ou matière est supprimé.
+     */
+    public function delete(int $id): bool
+    {
+        $this->db->beginTransaction();
+
+        try {
+            $stmt = $this->db->prepare('DELETE FROM note WHERE id_note = :id');
+            $stmt->execute([':id' => $id]);
+            $deleted = $stmt->rowCount() > 0;
+            $this->db->commit();
+
+            return $deleted;
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
     }
 
     private function baseQuery(): string

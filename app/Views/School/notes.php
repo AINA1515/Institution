@@ -6,6 +6,7 @@ $notes = $notes ?? [];
 $scope = $scope ?? '';
 $average = $average ?? null;
 $canOpenProfiles = $canOpenProfiles ?? false;
+$canManageNotes = $canManageNotes ?? false;
 ?>
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
@@ -13,7 +14,12 @@ $canOpenProfiles = $canOpenProfiles ?? false;
         <h1 class="h4 mb-1">Notes</h1>
         <p class="text-muted mb-0"><?= htmlspecialchars((string) $scope, ENT_QUOTES, 'UTF-8') ?></p>
     </div>
-    <a class="btn btn-outline-secondary btn-sm" href="/tableau-de-bord">Retour au tableau de bord</a>
+    <div class="d-flex gap-2">
+        <?php if ($canManageNotes): ?>
+            <a class="btn btn-primary btn-sm" href="/notes/ajouter">Ajouter une note</a>
+        <?php endif; ?>
+        <a class="btn btn-outline-secondary btn-sm" href="/tableau-de-bord">Retour au tableau de bord</a>
+    </div>
 </div>
 
 <?php if ($average !== null): ?>
@@ -34,12 +40,13 @@ $canOpenProfiles = $canOpenProfiles ?? false;
                         <th>Matière</th>
                         <th>Type</th>
                         <th class="text-end">Note</th>
+                        <?php if ($canManageNotes): ?><th class="text-end">Actions</th><?php endif; ?>
                     </tr>
                 </thead>
                 <tbody>
                     <?php if ((array) $notes === []): ?>
                         <tr>
-                            <td colspan="5" class="text-muted text-center py-4">Aucune note à afficher.</td>
+                            <td colspan="<?= $canManageNotes ? 6 : 5 ?>" class="text-muted text-center py-4">Aucune note à afficher.</td>
                         </tr>
                     <?php endif; ?>
                     <?php foreach ((array) $notes as $note): ?>
@@ -59,6 +66,22 @@ $canOpenProfiles = $canOpenProfiles ?? false;
                             <td><?= htmlspecialchars((string) ($note['matiere_nom'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td>
                             <td><?= htmlspecialchars((string) ($note['type_eval'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td>
                             <td class="text-end"><strong><?= htmlspecialchars(number_format((float) ($note['valeur'] ?? 0), 2, ',', ' '), ENT_QUOTES, 'UTF-8') ?> / 20</strong></td>
+                            <?php if ($canManageNotes): ?>
+                                <?php
+                                $noteDescription = trim($studentName . ' — ' . (string) ($note['matiere_nom'] ?? '') . ' — ' . (string) ($note['date_eval'] ?? ''));
+                                $noteId = (int) ($note['id_note'] ?? 0);
+                                ?>
+                                <td class="text-end">
+                                    <div class="d-inline-flex gap-1">
+                                        <a class="btn btn-sm btn-outline-primary" href="/notes/<?= $noteId ?>/modifier">Modifier</a>
+                                        <form method="post" action="/notes/<?= $noteId ?>/supprimer" class="d-inline js-confirm-delete-note"
+                                              data-description="<?= htmlspecialchars($noteDescription, ENT_QUOTES, 'UTF-8') ?>">
+                                            <?= $csrfField ?>
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            <?php endif; ?>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>
@@ -66,5 +89,18 @@ $canOpenProfiles = $canOpenProfiles ?? false;
         </div>
     </div>
 </div>
+
+<?php if ($canManageNotes): ?>
+<script nonce="<?= htmlspecialchars((string) ($cspNonce ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+    document.querySelectorAll('.js-confirm-delete-note').forEach(function (form) {
+        form.addEventListener('submit', function (event) {
+            const description = form.dataset.description || 'cette note';
+            if (!window.confirm('Confirmer la suppression de la note de ' + description + ' ?')) {
+                event.preventDefault();
+            }
+        });
+    });
+</script>
+<?php endif; ?>
 
 <?php require __DIR__ . '/../Auth/partials/auth_footer.php'; ?>

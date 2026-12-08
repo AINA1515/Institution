@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace app\Models\School;
 
 use PDO;
+use Throwable;
 
 /**
  * Accès aux matières, aux professeurs qui les enseignent et aux classes
@@ -122,6 +123,64 @@ class MatiereModel
 
             return $row;
         }, $stmt->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    /** @param array{code:string,nom:string,coefficient:float,volume_horaire:int} $data */
+    public function create(array $data): int
+    {
+        $stmt = $this->db->prepare(
+            'INSERT INTO matiere (code, nom, coefficient, volume_horaire)
+             VALUES (:code, :nom, :coefficient, :volume_horaire)'
+        );
+        $stmt->execute([
+            ':code' => $data['code'], ':nom' => $data['nom'],
+            ':coefficient' => $data['coefficient'], ':volume_horaire' => $data['volume_horaire'],
+        ]);
+
+        return (int) $this->db->lastInsertId();
+    }
+
+    /** @param array{code:string,nom:string,coefficient:float,volume_horaire:int} $data */
+    public function update(int $id, array $data): bool
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE matiere SET code = :code, nom = :nom, coefficient = :coefficient,
+                                volume_horaire = :volume_horaire
+             WHERE id_matiere = :id'
+        );
+        $stmt->execute([
+            ':code' => $data['code'], ':nom' => $data['nom'],
+            ':coefficient' => $data['coefficient'], ':volume_horaire' => $data['volume_horaire'],
+            ':id' => $id,
+        ]);
+
+        return $stmt->rowCount() > 0 || $this->find($id) !== null;
+    }
+
+    public function delete(int $id): bool
+    {
+        $this->db->beginTransaction();
+
+        try {
+            // Nettoie d'abord les données liées afin que la suppression reste
+            // valide même si la base utilise encore un schéma sans cascade.
+            foreach (['note', 'classe_matiere', 'personne_matiere', 'emploidutemps'] as $table) {
+                $stmt = $this->db->prepare('DELETE FROM ' . $table . ' WHERE id_matiere = :id');
+                $stmt->execute([':id' => $id]);
+            }
+
+            $stmt = $this->db->prepare('DELETE FROM matiere WHERE id_matiere = :id');
+            $stmt->execute([':id' => $id]);
+            $deleted = $stmt->rowCount() > 0;
+            $this->db->commit();
+
+            return $deleted;
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
     }
 
     /**

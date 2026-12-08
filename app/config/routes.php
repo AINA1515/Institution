@@ -135,10 +135,20 @@ $router->group('', function (Router $router) use ($app) {
     $router->get('/matieres', function () use ($app) {
         (new MatiereController($app))->index();
     });
+    $router->get('/matieres/ajouter', function () use ($app) { (new MatiereController($app))->create(); });
+    $router->post('/matieres/ajouter', function () use ($app) { (new MatiereController($app))->store(); });
+    $router->get('/matieres/@id/modifier', function ($id) use ($app) { (new MatiereController($app))->edit($id); });
+    $router->post('/matieres/@id/modifier', function ($id) use ($app) { (new MatiereController($app))->update($id); });
+    $router->post('/matieres/@id/supprimer', function ($id) use ($app) { (new MatiereController($app))->delete($id); });
     $router->get('/matieres/@id', function ($id) use ($app) {
         (new MatiereController($app))->show($id);
     });
 
+    $router->get('/notes/ajouter', function () use ($app) { (new NoteController($app))->create(); });
+    $router->post('/notes/ajouter', function () use ($app) { (new NoteController($app))->store(); });
+    $router->get('/notes/@id/modifier', function ($id) use ($app) { (new NoteController($app))->edit($id); });
+    $router->post('/notes/@id/modifier', function ($id) use ($app) { (new NoteController($app))->update($id); });
+    $router->post('/notes/@id/supprimer', function ($id) use ($app) { (new NoteController($app))->delete($id); });
     $router->get('/notes', function () use ($app) {
         (new NoteController($app))->index();
     });

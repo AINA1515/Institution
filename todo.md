@@ -144,9 +144,8 @@ Contexte du niveau 2 : vente de livres avec réservation seulement. Le client r�
 - [x] Prix du livre copié dans la ligne (`prix_unitaire`)
 - [x] Total recalculé à chaque modification des lignes
 - [x] Refus si la quantité demandée dépasse le stock
-- [ ] Stock réduit à la confirmation de la réservation, remis en stock à l'annulation ou à l'expiration
-- [ ] Statuts : brouillon, confirmée, retirée, annulée, avec les changements autorisés
-- [ ] Aucun paiement en ligne : message "paiement et retrait en magasin" sur la confirmation
+- [x] Stock réduit à la confirmation de la réservation, remis en stock à l'annulation ou à l'expiration
+- [x] Statuts : brouillon, confirmée, retirée, annulée, avec les changements autorisés
 - [ ] Liste et détail d'une réservation avec le client et les lignes
 - [ ] Un utilisateur ne modifie et n'annule que ses propres réservations, tant qu'elles ne sont pas retirées
 - [ ] L'admin marque une réservation comme "retirée" quand l'achat est fait en physique
@@ -155,9 +154,9 @@ Contexte du niveau 2 : vente de livres avec réservation seulement. Le client r�
 
 ## Étape 19 : Niveau 2, tri, recherche et filtres
 
-- [ ] Tri par colonne côté serveur (titre, auteur, prix, date)
-- [ ] Recherche par titre, auteur ou ISBN avec délai de déclenchement
-- [ ] Filtres livres : catégorie, disponibilité en stock
+- [x] Tri par colonne côté serveur (titre, auteur, prix, date)
+- [x] Recherche par titre, auteur ou ISBN avec délai de déclenchement
+- [x] Filtres livres : catégorie, disponibilité en stock
 - [ ] Filtres réservations : statut, date
 - [ ] Paramètres de tri, recherche et filtre conservés dans l'adresse, compatibles avec la pagination
 - [ ] Message "aucun résultat"

@@ -104,3 +104,8 @@ app/log/              Journaux, notamment les e-mails en développement
 - Si SQLite n'est pas disponible, activer `pdo_sqlite` et `sqlite3` dans `php.ini`.
 - Si le port 8000 est déjà utilisé, lancer `php -S localhost:8081 -t public`.
 - Vérifier que le processus PHP possède les droits de lecture et d'écriture sur `db/` et `app/log/`.
+
+
+## CDC
+
+Le cahier de charge se trouve dans le fichier CahierDeCharge.md

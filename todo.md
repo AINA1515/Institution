@@ -138,8 +138,8 @@ Contexte du niveau 2 : vente de livres avec réservation seulement. Le client r�
 
 ## Étape 18 : Niveau 2, réservations et lignes de réservation
 
-- [ ] Migration `reservation` (personne, statut, total, date de réservation, date limite de retrait)
-- [ ] Migration `reservation_ligne` (réservation, livre, quantité, `prix_unitaire`)
+- [x] Migration `reservation` (personne, statut, total, date de réservation, date limite de retrait)
+- [x] Migration `reservation_ligne` (réservation, livre, quantité, `prix_unitaire`)
 - [ ] Création d'une réservation avec plusieurs livres et quantités
 - [ ] Prix du livre copié dans la ligne (`prix_unitaire`)
 - [ ] Total recalculé à chaque modification des lignes

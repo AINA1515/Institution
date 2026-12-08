@@ -102,9 +102,9 @@ final class ClasseController extends Controller
         $input = $data;
         $errors = [];
         foreach (['nom_classe', 'niveau', 'annee_scolaire'] as $field) if (trim((string) ($data[$field] ?? '')) === '') $errors[$field] = 'Ce champ est obligatoire.';
-        if ($errors !== []) { $this->form($input + ['id_classe' => $id ?? 0], $errors); return; }
+        if ($errors !== []) { $input['id_classe'] = $id ?? 0; $this->form($input, $errors); return; }
         try { $model = new ClasseModel($this->app->db()); if ($id === null) $model->create($data); else $model->update($id, $data); Flash::set('success', $id === null ? 'Classe ajoutée.' : 'Classe modifiée.'); $this->app->redirect('/classes'); }
-        catch (PDOException $e) { $this->form($input + ['id_classe' => $id ?? 0], ['nom_classe' => 'Cette classe existe déjà pour cette année scolaire.']); }
+        catch (PDOException $e) { $input['id_classe'] = $id ?? 0; $this->form($input, ['nom_classe' => 'Cette classe existe déjà pour cette année scolaire.']); }
     }
     private function requireAdmin(): ?array
     {

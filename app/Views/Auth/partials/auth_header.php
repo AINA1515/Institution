@@ -53,6 +53,8 @@ $navClass = static function (string $prefix) use ($currentPath): string {
                         <li class="nav-item">
                             <a class="<?= $navClass('/utilisateurs') ?>" href="/utilisateurs">Utilisateurs</a>
                         </li>
+                        <li class="nav-item"><a class="<?= $navClass('/livres') ?>" href="/livres">Livres</a></li>
+                        <li class="nav-item"><a class="<?= $navClass('/categories') ?>" href="/categories">Catégories</a></li>
                     <?php endif; ?>
 
                     <?php if ($isAdmin || $isProf): ?>

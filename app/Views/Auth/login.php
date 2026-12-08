@@ -76,6 +76,20 @@ $old = $old ?? [];
             Les erreurs de connexion sont volontairement génériques afin de ne pas révéler
             si une adresse e-mail existe.
         </p>
+
+        <div class="card border-secondary mt-4">
+            <div class="card-body py-3">
+                <h2 class="h6 mb-2">Comptes de test</h2>
+                <p class="text-muted small mb-2">Mot de passe administrateur : <code>Admin123!</code></p>
+                <p class="text-muted small mb-2">Mot de passe professeurs : <code>Prof123!</code></p>
+                <p class="text-muted small mb-2">Mot de passe élèves : <code>Etudiant123!</code></p>
+                <ul class="list-unstyled small mb-0">
+                    <li><strong>Admin :</strong> admin@ecole.mg</li>
+                    <li><strong>Professeurs :</strong> paul.randria@ecole.mg, hanta.rasoa@ecole.mg</li>
+                    <li><strong>Élèves :</strong> aina.r@mail.mg, mamy.r@mail.mg, lalaina.r@mail.mg</li>
+                </ul>
+            </div>
+        </div>
     </div>
 </div>
 

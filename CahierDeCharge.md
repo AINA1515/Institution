@@ -7,7 +7,7 @@ Document rédigé à partir de `README.md`, `Flightphp-Avancement-20261208.md`, 
 | Champ | Valeur |
 |---|---|
 | Nom du projet | Institution / Ecole FlightPHP |
-| Contexte choisi | Autre : gestion scolaire (ni gargote ni papeterie) |
+| Contexte choisi | Autre : gestion scolaire, avec vente de livres en réservation au niveau 2 |
 | Binôme | aina (membre 1), AndriantsehenoAnja (membre 2) |
 | Dépôt | https://github.com/AINA1515/Institution (branches `main` et `dev`) |
 | Niveau visé | Niveau 2 (le niveau 1 doit être validé d'abord) |
@@ -55,65 +55,65 @@ Application web de gestion d'un établissement scolaire : élèves, professeurs,
 | N1-13 | Pagination des listes, page 404 | Fait |
 | N1-14 | Base recréable depuis migrations et seeds, README de lancement | Partiel (voir section 7) |
 
-## 5. Fonctionnalités : niveau 2 (étapes 1 à 10 de la fiche)
+## 5. Fonctionnalités : niveau 2 (vente de livres avec réservation)
 
-La fiche d'avancement est écrite pour un contexte commercial (produits, commandes). Pour le contexte scolaire, la correspondance suivante est proposée. **À faire valider par l'enseignant avant de développer.**
+Le niveau 2 porte sur la vente de livres, **en réservation seulement** : le client réserve en ligne, l'achat et le paiement se font en physique, au retrait. Il n'y a ni panier de paiement, ni paiement en ligne, ni livraison.
 
-| Notion de la fiche | Équivalent proposé pour l'école |
+Correspondance avec les notions de la fiche d'avancement :
+
+| Notion de la fiche | Équivalent retenu |
 |---|---|
-| Client | Élève |
-| Catégorie | Filière ou niveau (6e, 5e, Licence 1, ...) |
-| Produit (prix, stock) | Matière ou cours (frais, nombre de places) |
-| Commande | Inscription d'un élève pour une année scolaire |
-| Ligne de commande (`unit_price`) | Matière choisie dans l'inscription, avec le frais copié au moment de l'inscription |
-| Statuts draft, validated, delivered, cancelled | brouillon, validée, terminée, annulée |
-| Utilisateur / gestionnaire | Élève ou professeur / administrateur |
+| Client | Utilisateur connecté (élève, professeur) |
+| Catégorie | Catégorie de livre (roman, manuel, jeunesse, ...) |
+| Produit (prix, stock) | Livre (titre, auteur, ISBN, prix, stock) |
+| Commande | Réservation |
+| Ligne de commande (`unit_price`) | Ligne de réservation (livre, quantité, `prix_unitaire` copié) |
+| Statuts draft, validated, delivered, cancelled | brouillon, confirmée, retirée (achat fait en magasin), annulée |
+| Gestionnaire / administrateur | Administrateur (gère le catalogue et marque les retraits) |
 
-### Étape 1 : catégories et produits
-- Tables `filiere` (ou `niveau`) et `cours` avec clés étrangères et contraintes sur frais et places (valeurs positives).
-- Liste avec la catégorie, détail, création et modification.
-- Lecture pour l'utilisateur, écriture pour l'administrateur.
+Règles de gestion :
+- Une réservation confirmée réduit le stock ; une annulation ou une expiration le remet.
+- Une réservation a une date limite de retrait.
+- Le prix du livre est copié dans la ligne au moment de la réservation, le total est recalculé à chaque modification des lignes.
+- Le montant "encaissé" ne compte que les réservations retirées (paiement fait en magasin).
+- Un utilisateur ne voit et ne modifie que ses propres réservations ; l'administrateur voit tout.
 
-### Étape 2 : commandes et lignes
-- Tables `inscription` et `inscription_ligne`.
-- Création d'une inscription avec plusieurs lignes, frais copié dans la ligne, total recalculé à chaque modification.
-- Statuts et changements de statut, liste et détail avec élève et lignes.
-- Un utilisateur ne modifie que ses propres inscriptions. Annulation par l'administrateur.
+### Étape 17 : livres et catégories
+- Tables `categorie_livre` et `livre` avec clés étrangères et contraintes (prix et stock positifs, ISBN unique).
+- Liste avec catégorie, détail, création et modification. Lecture pour l'utilisateur, écriture pour l'administrateur.
 
-### Étape 3 : tri, recherche, filtres
-- Tri par colonne côté serveur, recherche textuelle avec délai de déclenchement.
-- Filtres (statut, date, catégorie), paramètres conservés dans l'adresse.
-- Message clair quand il n'y a aucun résultat.
+### Étape 18 : réservations et lignes
+- Tables `reservation` et `reservation_ligne`.
+- Création avec plusieurs livres, prix copié, total recalculé, contrôle du stock, statuts et changements de statut.
+- Liste et détail avec client et lignes, droits par propriétaire, annulation, passage à "retirée" par l'administrateur.
 
-### Étape 4 : formulaires complets
-- Erreur près du champ, saisie conservée, protection contre le double envoi.
-- Validation serveur au moins aussi stricte que côté client, règles listées dans la fiche.
+### Étape 19 : tri, recherche, filtres
+- Tri côté serveur, recherche par titre, auteur ou ISBN avec délai de déclenchement.
+- Filtres (catégorie, stock, statut, date), paramètres conservés dans l'adresse, message si aucun résultat.
 
-### Étape 5 : suppression logique et définitive
-- Champ `deleted_at` sur les entités concernées, listes et recherches qui ignorent les lignes supprimées.
-- Suppression définitive réservée à l'administrateur, règle sur les données liées documentée. Aujourd'hui les clés étrangères sont en `ON DELETE CASCADE` : à justifier ou à remplacer par un blocage.
+### Étape 20 : formulaires complets
+- Erreur près du champ, saisie conservée, protection contre le double envoi, validation serveur au moins aussi stricte que côté client.
 
-### Étape 6 : tableau de bord
-- Inscriptions du jour, chiffre d'affaires (frais), inscriptions en attente, choix de la période.
-- Graphique d'évolution adapté, totaux identiques à ceux des listes, requête SQL principale collée dans la fiche.
+### Étape 21 : suppression logique et définitive
+- `deleted_at` sur `livre` et `reservation`, listes qui ignorent les lignes supprimées.
+- Suppression définitive réservée à l'administrateur. Un livre présent dans des réservations ne peut pas être supprimé définitivement. Aujourd'hui les clés étrangères du schéma école sont en `ON DELETE CASCADE` : la règle choisie pour les livres est à documenter.
 
-### Étape 7 : profil et paramètres
-- Modification du nom et de l'e-mail, changement de mot de passe avec l'ancien.
-- Aucun champ rôle accepté depuis le profil, test à documenter.
+### Étape 22 : tableau de bord
+- Réservations du jour, en attente de retrait, montant réservé, montant encaissé, livres en rupture ou à stock faible.
+- Choix de la période, courbe d'évolution, totaux identiques à ceux des listes, requête SQL principale dans la fiche.
 
-### Étape 8 : navigation et retours
-- Fil d'Ariane, retour arrière et rafraîchissement sans perte de contexte.
-- Messages de succès et d'erreur, indicateur de chargement, liste vide avec consigne.
-- Aucune trace technique visible, messages accompagnés d'un texte ou d'une icône.
+### Étape 23 : profil et paramètres
+- Modification du nom et de l'e-mail, changement de mot de passe avec l'ancien, aucun champ rôle accepté, test à documenter.
 
-### Étape 9 : design
-- Charte d'une page, composants cohérents (3 niveaux de boutons maximum).
-- Contraste vérifié avec un outil, affichage téléphone, test auprès d'une personne extérieure.
+### Étape 24 : navigation et retours
+- Fil d'Ariane, retour arrière et rafraîchissement sans perte de contexte, messages de succès et d'erreur, indicateur de chargement, listes vides avec consigne, aucune trace technique.
 
-### Étape 10 : jalon final
-- Dépôt propre avec historique lisible, README à jour, `schema.sql` et `seed.sql` à jour.
-- Maquettes et charte dans le dépôt, note de recherche avec sources.
-- Scénario de démonstration complet (8 points de la fiche) sans erreur.
+### Étape 25 : design
+- Charte d'une page, composants cohérents, contraste vérifié, affichage téléphone, parcours "réserver un livre" testé par une personne extérieure.
+
+### Étape 26 : jalon final
+- Dépôt propre, README, `schema.sql` et `seed.sql` à jour, maquettes, charte et note de recherche.
+- Démonstration : inscription et connexion, création d'un client avec erreur volontaire corrigée, réservation de deux livres, filtre et tri des réservations, action interdite refusée, suppression avec confirmation, tableau de bord cohérent, changement de mot de passe.
 
 ## 6. Exigences non fonctionnelles
 

@@ -119,79 +119,105 @@ Légende : `[x]` fait (constaté dans le code et l'historique Git), `[ ]` reste 
 ## Étape 16 : Documentation et dépôt
 
 - [x] README (installation, base, lancement)
-- [ ] Comptes de démonstration et rôles dans le README
+- [x] Comptes de démonstration et rôles dans le README
 - [ ] Remplir la fiche `Flightphp-Avancement-20261208.md`
-- [ ] Sortir `app/config/config.php`, `db/ecole.db` et les zips du suivi Git, les ajouter au `.gitignore`
-- [ ] Tests manuels des droits (élève, prof, admin) sur chaque route
+- [x] Tests manuels des droits (élève, prof, admin) sur chaque route
 
-## Étape 17 : Niveau 2, catégories et produits (filières et cours)
+## Étape 17 : Niveau 2, livres et catégories
 
-- [ ] Migrations `filiere` et `cours`
-- [ ] Liste avec catégorie, détail
-- [ ] Création et modification
-- [ ] Droits : lecture pour l'utilisateur, écriture pour l'admin
+Contexte du niveau 2 : vente de livres avec réservation seulement. Le client réserve en ligne, l'achat et le paiement se font en physique, au retrait.
 
-## Étape 18 : Niveau 2, commandes et lignes (inscriptions)
+- [ ] Migration `categorie_livre` (nom unique)
+- [ ] Migration `livre` (titre, auteur, ISBN unique, prix positif ou nul, stock positif ou nul, clé étrangère vers la catégorie)
+- [ ] Seeds : catégories et livres de démonstration
+- [ ] Liste des livres avec leur catégorie
+- [ ] Détail d'un livre (prix, stock disponible)
+- [ ] Création et modification d'un livre (admin)
+- [ ] Droits : lecture pour tout utilisateur connecté, écriture pour l'admin
+- [ ] Justifier les choix de modélisation dans la fiche (clés étrangères, contraintes prix et stock)
 
-- [ ] Migrations `inscription` et `inscription_ligne`
-- [ ] Création avec plusieurs lignes, frais copié, total recalculé
-- [ ] Statuts et changements de statut
-- [ ] Liste et détail
-- [ ] Un utilisateur ne modifie que ses propres inscriptions
-- [ ] Annulation par l'admin
+## Étape 18 : Niveau 2, réservations et lignes de réservation
+
+- [ ] Migration `reservation` (personne, statut, total, date de réservation, date limite de retrait)
+- [ ] Migration `reservation_ligne` (réservation, livre, quantité, `prix_unitaire`)
+- [ ] Création d'une réservation avec plusieurs livres et quantités
+- [ ] Prix du livre copié dans la ligne (`prix_unitaire`)
+- [ ] Total recalculé à chaque modification des lignes
+- [ ] Refus si la quantité demandée dépasse le stock
+- [ ] Stock réduit à la confirmation de la réservation, remis en stock à l'annulation ou à l'expiration
+- [ ] Statuts : brouillon, confirmée, retirée, annulée, avec les changements autorisés
+- [ ] Aucun paiement en ligne : message "paiement et retrait en magasin" sur la confirmation
+- [ ] Liste et détail d'une réservation avec le client et les lignes
+- [ ] Un utilisateur ne modifie et n'annule que ses propres réservations, tant qu'elles ne sont pas retirées
+- [ ] L'admin marque une réservation comme "retirée" quand l'achat est fait en physique
+- [ ] Annulation d'une réservation par l'admin
+- [ ] Test des droits : un utilisateur ouvre la réservation d'un autre (noter le résultat)
 
 ## Étape 19 : Niveau 2, tri, recherche et filtres
 
-- [ ] Tri par colonne côté serveur
-- [ ] Recherche avec délai de déclenchement
-- [ ] Filtres (statut, date, catégorie)
-- [ ] Paramètres conservés dans l'adresse
+- [ ] Tri par colonne côté serveur (titre, auteur, prix, date)
+- [ ] Recherche par titre, auteur ou ISBN avec délai de déclenchement
+- [ ] Filtres livres : catégorie, disponibilité en stock
+- [ ] Filtres réservations : statut, date
+- [ ] Paramètres de tri, recherche et filtre conservés dans l'adresse, compatibles avec la pagination
 - [ ] Message "aucun résultat"
+- [ ] Test avec un grand nombre de livres, noter le nombre et le temps
 
 ## Étape 20 : Niveau 2, formulaires complets
 
-- [ ] Erreur près du champ, saisie conservée
-- [ ] Protection contre le double envoi
-- [ ] Validation serveur au moins aussi stricte que côté client
+- [ ] Erreur affichée près du champ, saisie conservée
+- [ ] Protection contre le double envoi (réservation envoyée deux fois)
+- [ ] Validation serveur au moins aussi stricte que côté client (prix, stock, quantité, ISBN)
+- [ ] Tableau des règles de validation rempli dans la fiche
 
 ## Étape 21 : Niveau 2, suppression logique et définitive
 
-- [ ] `deleted_at` sur les entités concernées
+- [ ] `deleted_at` sur `livre` et `reservation` (une migration par table)
+- [ ] La suppression normale remplit `deleted_at`
 - [ ] Les listes et recherches ignorent les lignes supprimées
 - [ ] Suppression définitive réservée à l'admin
-- [ ] Règle sur les données liées documentée (aujourd'hui `ON DELETE CASCADE`)
+- [ ] Règle sur les données liées : un livre déjà présent dans des réservations ne peut pas être supprimé définitivement (blocage), à documenter avec justification
 
 ## Étape 22 : Niveau 2, tableau de bord
 
-- [ ] Inscriptions du jour, chiffre d'affaires, inscriptions en attente
+- [ ] Réservations du jour
+- [ ] Réservations en attente de retrait
+- [ ] Montant réservé et montant encaissé en magasin (réservations retirées)
+- [ ] Livres en rupture ou à stock faible
 - [ ] Choix de la période
-- [ ] Graphique d'évolution
+- [ ] Graphique d'évolution des réservations (courbe dans le temps), type justifié dans la fiche
 - [ ] Totaux identiques à ceux des listes
+- [ ] Requête SQL principale collée dans la fiche
 
 ## Étape 23 : Niveau 2, profil et paramètres
 
-- [ ] Modification du nom et de l'e-mail
-- [ ] Changement de mot de passe avec l'ancien
-- [ ] Refus de tout champ `role` dans le profil, avec test
+- [ ] Modification du nom et de l'e-mail (nouvelle vérification de l'e-mail)
+- [ ] Changement de mot de passe avec saisie de l'ancien
+- [ ] Refus de tout champ `role` dans une requête de profil
+- [ ] Test : tenter de modifier son rôle depuis le profil, noter le résultat
 
 ## Étape 24 : Niveau 2, navigation et retours
 
-- [ ] Fil d'Ariane
+- [ ] Fil d'Ariane sur les écrans de détail et de formulaire
 - [ ] Retour arrière et rafraîchissement sans perte de contexte
-- [ ] Messages de succès et d'erreur, indicateur de chargement
-- [ ] Listes vides avec consigne, aucune trace technique
+- [ ] Messages de succès et d'erreur après chaque action
+- [ ] Indicateur de chargement ou retour visuel après une action
+- [ ] Liste vide avec consigne (catalogue vide, aucune réservation)
+- [ ] Aucune trace technique affichée
+- [ ] Messages accompagnés d'un texte ou d'une icône, pas seulement de la couleur
 
 ## Étape 25 : Niveau 2, design
 
-- [ ] Charte d'une page
-- [ ] Composants cohérents
-- [ ] Contraste vérifié, affichage téléphone
-- [ ] Test auprès d'une personne extérieure
+- [ ] Charte d'une page (logo, couleur principale, couleur d'accent, ton des messages)
+- [ ] Composants cohérents (3 niveaux de boutons maximum)
+- [ ] Contraste vérifié avec un outil, noter la valeur
+- [ ] Affichage correct sur téléphone
+- [ ] Parcours "réserver un livre" testé auprès d'une personne extérieure au binôme, remarques notées
 
 ## Étape 26 : Jalon final
 
-- [ ] README, `schema.sql`, `seed.sql` à jour
+- [ ] README, `schema.sql`, `seed.sql` à jour (comptes de démonstration inclus)
 - [ ] Maquettes, charte et note de recherche dans le dépôt
-- [ ] Scénario de démonstration sans erreur
+- [ ] Scénario de démonstration sans erreur : s'inscrire et se connecter, créer un client avec une erreur volontaire puis la corriger, réserver deux livres, filtrer et trier les réservations, tenter une action interdite, supprimer avec confirmation, consulter le tableau de bord, changer son mot de passe
 - [ ] Historique Git lisible
 - [ ] Merge de `dev` dans `main`

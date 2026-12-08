@@ -11,6 +11,8 @@ use app\Controllers\School\NoteController;
 use app\Controllers\School\ProfileController;
 use app\Controllers\School\StudentController;
 use app\Controllers\School\UserController;
+use app\Controllers\School\CategorieController;
+use app\Controllers\School\ProduitController;
 use app\Middleware\SecurityHeadersMiddleware;
 use flight\Engine;
 use flight\net\Router;
@@ -156,6 +158,18 @@ $router->group('', function (Router $router) use ($app) {
     $router->get('/emploi-du-temps', function () use ($app) {
         (new EmploiDuTempsController($app))->index();
     });
+    $router->get('/categories', function () use ($app) { (new CategorieController($app))->index(); });
+    $router->get('/categories/ajouter', function () use ($app) { (new CategorieController($app))->create(); });
+    $router->post('/categories/ajouter', function () use ($app) { (new CategorieController($app))->save(); });
+    $router->get('/categories/@id/modifier', function ($id) use ($app) { (new CategorieController($app))->edit($id); });
+    $router->post('/categories/@id/modifier', function ($id) use ($app) { (new CategorieController($app))->save((int)$id); });
+    $router->post('/categories/@id/supprimer', function ($id) use ($app) { (new CategorieController($app))->delete($id); });
+    $router->get('/livres', function () use ($app) { (new ProduitController($app))->index(); });
+    $router->get('/livres/ajouter', function () use ($app) { (new ProduitController($app))->create(); });
+    $router->post('/livres/ajouter', function () use ($app) { (new ProduitController($app))->save(); });
+    $router->get('/livres/@id/modifier', function ($id) use ($app) { (new ProduitController($app))->edit($id); });
+    $router->post('/livres/@id/modifier', function ($id) use ($app) { (new ProduitController($app))->save((int)$id); });
+    $router->post('/livres/@id/supprimer', function ($id) use ($app) { (new ProduitController($app))->delete($id); });
     $router->get('/emploi-du-temps/ajouter', function () use ($app) { (new EmploiDuTempsController($app))->create(); });
     $router->post('/emploi-du-temps/ajouter', function () use ($app) { (new EmploiDuTempsController($app))->store(); });
     $router->get('/emploi-du-temps/@id/modifier', function ($id) use ($app) { (new EmploiDuTempsController($app))->edit($id); });

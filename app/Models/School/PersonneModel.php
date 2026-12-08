@@ -161,6 +161,60 @@ class PersonneModel
         return true;
     }
 
+    /** Crée un compte élève administré depuis l'espace admin. */
+    public function createStudent(array $fields): int
+    {
+        $stmt = $this->db->prepare(
+            'INSERT INTO personne (email, password_hash, nom, prenom, telephone, date_naissance, sexe, adresse, matricule, date_inscription, email_verified_at)
+             VALUES (:email, :password_hash, :nom, :prenom, :telephone, :date_naissance, :sexe, :adresse, :matricule, :date_inscription, :email_verified_at)'
+        );
+        $stmt->execute([
+            ':email' => trim((string) $fields['email']),
+            ':password_hash' => password_hash((string) $fields['password'], PASSWORD_DEFAULT),
+            ':nom' => trim((string) $fields['nom']), ':prenom' => trim((string) $fields['prenom']),
+            ':telephone' => $this->nullable($fields['telephone'] ?? null),
+            ':date_naissance' => $this->nullable($fields['date_naissance'] ?? null),
+            ':sexe' => $this->nullable($fields['sexe'] ?? null), ':adresse' => $this->nullable($fields['adresse'] ?? null),
+            ':matricule' => $this->nullable($fields['matricule'] ?? null),
+            ':date_inscription' => $this->nullable($fields['date_inscription'] ?? null),
+            ':email_verified_at' => self::now(),
+        ]);
+        $id = (int) $this->db->lastInsertId();
+        $this->roles->assign($id, 'eleve');
+
+        return $id;
+    }
+
+    /** Met à jour les données d'un élève, sans modifier son rôle. */
+    public function updateStudent(int $id, array $fields): bool
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE personne SET email = :email, nom = :nom, prenom = :prenom,
+             telephone = :telephone, date_naissance = :date_naissance, sexe = :sexe,
+             adresse = :adresse, matricule = :matricule, date_inscription = :date_inscription,
+             updated_at = :now WHERE id_personne = :id'
+        );
+        $stmt->execute([
+            ':email' => trim((string) $fields['email']), ':nom' => trim((string) $fields['nom']),
+            ':prenom' => trim((string) $fields['prenom']), ':telephone' => $this->nullable($fields['telephone'] ?? null),
+            ':date_naissance' => $this->nullable($fields['date_naissance'] ?? null), ':sexe' => $this->nullable($fields['sexe'] ?? null),
+            ':adresse' => $this->nullable($fields['adresse'] ?? null), ':matricule' => $this->nullable($fields['matricule'] ?? null),
+            ':date_inscription' => $this->nullable($fields['date_inscription'] ?? null), ':now' => self::now(), ':id' => $id,
+        ]);
+        if (!empty($fields['password'])) {
+            $this->setPasswordHash($id, password_hash((string) $fields['password'], PASSWORD_DEFAULT));
+        }
+
+        return true;
+    }
+
+    private function nullable($value): ?string
+    {
+        $value = is_string($value) ? trim($value) : $value;
+
+        return $value === null || $value === '' ? null : (string) $value;
+    }
+
     /**
      * Crée une personne et lui attribue un rôle initial.
      */

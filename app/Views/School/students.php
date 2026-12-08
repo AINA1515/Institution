@@ -11,6 +11,9 @@ $students = $students ?? [];
         <p class="text-muted mb-0">Liste des élèves de l’établissement.</p>
     </div>
     <a class="btn btn-outline-secondary btn-sm" href="/tableau-de-bord">Retour au tableau de bord</a>
+    <?php if (in_array('admin', array_map('strtolower', (array) ($currentUser['roles'] ?? [])), true)): ?>
+        <a class="btn btn-primary btn-sm" href="/eleves/ajouter">Ajouter un élève</a>
+    <?php endif; ?>
 </div>
 
 <div class="card shadow-sm">
@@ -36,6 +39,9 @@ $students = $students ?? [];
                             <td><?= htmlspecialchars((string) ($student['matricule'] ?? '—'), ENT_QUOTES, 'UTF-8') ?></td>
                             <td class="text-end">
                                 <a class="btn btn-sm btn-outline-primary" href="/profil/<?= $studentId ?>">Voir</a>
+                                <?php if (in_array('admin', array_map('strtolower', (array) ($currentUser['roles'] ?? [])), true)): ?>
+                                    <a class="btn btn-sm btn-outline-secondary" href="/eleves/<?= $studentId ?>/modifier">Modifier</a>
+                                <?php endif; ?>
                             </td>
                         </tr>
                     <?php endforeach; ?>

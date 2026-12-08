@@ -135,6 +135,40 @@ class ClasseModel
         }, $stmt->fetchAll(PDO::FETCH_ASSOC));
     }
 
+    public function create(array $fields): int
+    {
+        $stmt = $this->db->prepare(
+            'INSERT INTO classe (nom_classe, niveau, annee_scolaire, id_direction, id_prof_principal)
+             VALUES (:nom, :niveau, :annee, :direction, :prof)'
+        );
+        $stmt->execute($this->classeParams($fields));
+
+        return (int) $this->db->lastInsertId();
+    }
+
+    public function update(int $id, array $fields): bool
+    {
+        $params = $this->classeParams($fields);
+        $params[':id'] = $id;
+        $stmt = $this->db->prepare(
+            'UPDATE classe SET nom_classe = :nom, niveau = :niveau, annee_scolaire = :annee,
+             id_direction = :direction, id_prof_principal = :prof WHERE id_classe = :id'
+        );
+        $stmt->execute($params);
+
+        return true;
+    }
+
+    private function classeParams(array $fields): array
+    {
+        return [
+            ':nom' => trim((string) $fields['nom_classe']), ':niveau' => trim((string) $fields['niveau']),
+            ':annee' => trim((string) $fields['annee_scolaire']),
+            ':direction' => !empty($fields['id_direction']) ? (int) $fields['id_direction'] : null,
+            ':prof' => !empty($fields['id_prof_principal']) ? (int) $fields['id_prof_principal'] : null,
+        ];
+    }
+
     /**
      * @param array<string,mixed> $row
      * @return array<string,mixed>

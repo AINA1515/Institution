@@ -1,0 +1,162 @@
+<?php
+
+declare(strict_types=1);
+
+namespace app\Models\School;
+
+use DateTimeImmutable;
+use DomainException;
+use PDO;
+use Throwable;
+
+/** Création des réservations de livres et consultation du récapitulatif. */
+final class ReservationModel
+{
+    private PDO $db;
+
+    public function __construct(?PDO $db = null)
+    {
+        $this->db = $db ?? \Flight::db();
+    }
+
+    /**
+     * Crée et confirme une réservation dans une transaction, après avoir
+     * vérifié puis décrémenté le stock. Le prix vient toujours de la base.
+     *
+     * @param array<int,int> $quantities indexed by product id
+     */
+    public function create(int $personId, array $quantities): int
+    {
+        if ($quantities === []) {
+            throw new DomainException('Choisissez au moins un livre.');
+        }
+
+        ksort($quantities, SORT_NUMERIC);
+        $this->db->beginTransaction();
+
+        try {
+            $products = [];
+            $select = $this->db->prepare(
+                'SELECT id_produit, titre, prix, stock FROM produit WHERE id_produit = :id'
+            );
+            $reduceStock = $this->db->prepare(
+                'UPDATE produit SET stock = stock - :quantity, updated_at = CURRENT_TIMESTAMP
+                 WHERE id_produit = :id AND stock >= :available_quantity'
+            );
+            foreach ($quantities as $productId => $quantity) {
+                if ($productId <= 0 || $quantity <= 0) {
+                    throw new DomainException('La quantité demandée est invalide.');
+                }
+
+                // La première écriture réserve le verrou SQLite avant la
+                // lecture des prix et évite les réservations concurrentes du
+                // dernier exemplaire.
+                $reduceStock->execute([
+                    ':quantity' => $quantity,
+                    ':id' => $productId,
+                    ':available_quantity' => $quantity,
+                ]);
+                if ($reduceStock->rowCount() !== 1) {
+                    $select->execute([':id' => $productId]);
+                    $unavailable = $select->fetch(PDO::FETCH_ASSOC);
+                    if ($unavailable === false) {
+                        throw new DomainException('Un livre sélectionné n’existe plus. Actualisez la page et réessayez.');
+                    }
+                    throw new DomainException(
+                        'Stock insuffisant pour « ' . $unavailable['titre'] . ' » : '
+                        . (int) $unavailable['stock'] . ' exemplaire(s) disponible(s).'
+                    );
+                }
+
+                $select->execute([':id' => $productId]);
+                $product = $select->fetch(PDO::FETCH_ASSOC);
+                if ($product === false) {
+                    throw new DomainException('Un livre sélectionné n’existe plus. Actualisez la page et réessayez.');
+                }
+
+                $products[$productId] = [
+                    'titre' => (string) $product['titre'],
+                    'prix' => (float) $product['prix'],
+                    'quantity' => $quantity,
+                ];
+            }
+
+            $dateLimite = (new DateTimeImmutable('today'))->modify('+7 days')->format('Y-m-d');
+            $reservation = $this->db->prepare(
+                "INSERT INTO reservation (id_personne, statut, total, date_limite_retrait)
+                 VALUES (:personne, 'confirmee', 0, :date_limite)"
+            );
+            $reservation->execute([':personne' => $personId, ':date_limite' => $dateLimite]);
+            $reservationId = (int) $this->db->lastInsertId();
+
+            $insertLine = $this->db->prepare(
+                'INSERT INTO reservation_ligne (id_reservation, id_produit, quantite, prix_unitaire)
+                 VALUES (:reservation, :product, :quantity, :unit_price)'
+            );
+
+            foreach ($products as $productId => $product) {
+                $insertLine->execute([
+                    ':reservation' => $reservationId,
+                    ':product' => $productId,
+                    ':quantity' => $product['quantity'],
+                    ':unit_price' => $product['prix'],
+                ]);
+            }
+
+            // Les déclencheurs recalculent aussi le total après chaque
+            // insertion, modification ou suppression d'une ligne.
+            $this->db->commit();
+
+            return $reservationId;
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    /** @return array{reservation:array<string,mixed>,lines:list<array<string,mixed>>}|null */
+    public function findWithLines(int $id): ?array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT r.id_reservation, r.id_personne, r.statut, r.total,
+                    r.date_reservation, r.date_limite_retrait,
+                    p.titre, p.auteur, rl.id_produit, rl.quantite, rl.prix_unitaire
+             FROM reservation r
+             LEFT JOIN reservation_ligne rl ON rl.id_reservation = r.id_reservation
+             LEFT JOIN produit p ON p.id_produit = rl.id_produit
+             WHERE r.id_reservation = :id
+             ORDER BY p.titre'
+        );
+        $stmt->execute([':id' => $id]);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        if ($rows === []) {
+            return null;
+        }
+
+        $reservation = [
+            'id_reservation' => (int) $rows[0]['id_reservation'],
+            'id_personne' => (int) $rows[0]['id_personne'],
+            'statut' => (string) $rows[0]['statut'],
+            'total' => (float) $rows[0]['total'],
+            'date_reservation' => (string) $rows[0]['date_reservation'],
+            'date_limite_retrait' => (string) $rows[0]['date_limite_retrait'],
+        ];
+        $lines = [];
+        foreach ($rows as $row) {
+            if ($row['id_produit'] === null) {
+                continue;
+            }
+            $lines[] = [
+                'id_produit' => (int) $row['id_produit'],
+                'titre' => (string) $row['titre'],
+                'auteur' => (string) $row['auteur'],
+                'quantite' => (int) $row['quantite'],
+                'prix_unitaire' => (float) $row['prix_unitaire'],
+            ];
+        }
+
+        return ['reservation' => $reservation, 'lines' => $lines];
+    }
+}

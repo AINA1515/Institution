@@ -1,0 +1,52 @@
+<?php
+$reservation = $reservation ?? [];
+$lines = (array) ($lines ?? []);
+$title = 'Réservation confirmée';
+require __DIR__ . '/../Auth/partials/auth_header.php';
+?>
+
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <div class="alert alert-success" role="status">
+                    <h1 class="h4">Réservation confirmée</h1>
+                    <p class="mb-0">Votre stock est réservé jusqu’au <?= htmlspecialchars((string) $reservation['date_limite_retrait'], ENT_QUOTES, 'UTF-8') ?>.</p>
+                </div>
+
+                <p>Réservation n°<?= (int) $reservation['id_reservation'] ?> · <?= htmlspecialchars((string) $reservation['date_reservation'], ENT_QUOTES, 'UTF-8') ?></p>
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead>
+                            <tr><th>Livre</th><th>Quantité</th><th class="text-end">Prix unitaire</th><th class="text-end">Sous-total</th></tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($lines as $line): ?>
+                                <tr>
+                                    <td>
+                                        <?= htmlspecialchars((string) $line['titre'], ENT_QUOTES, 'UTF-8') ?>
+                                        <div class="small text-muted"><?= htmlspecialchars((string) $line['auteur'], ENT_QUOTES, 'UTF-8') ?></div>
+                                    </td>
+                                    <td><?= (int) $line['quantite'] ?></td>
+                                    <td class="text-end"><?= number_format((float) $line['prix_unitaire'], 0, ',', ' ') ?> Ar</td>
+                                    <td class="text-end"><?= number_format((float) $line['quantite'] * (float) $line['prix_unitaire'], 0, ',', ' ') ?> Ar</td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                        <tfoot>
+                            <tr><th colspan="3" class="text-end">Total</th><th class="text-end"><?= number_format((float) $reservation['total'], 0, ',', ' ') ?> Ar</th></tr>
+                        </tfoot>
+                    </table>
+                </div>
+
+                <div class="alert alert-info mb-4">
+                    Le paiement se fera en magasin au retrait. Aucun paiement en ligne n’a été effectué.
+                </div>
+                <a class="btn btn-primary" href="/reservations/ajouter">Faire une autre réservation</a>
+                <a class="btn btn-outline-secondary ms-2" href="/tableau-de-bord">Retour au tableau de bord</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<?php require __DIR__ . '/../Auth/partials/auth_footer.php'; ?>

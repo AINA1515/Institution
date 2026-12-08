@@ -1,0 +1,136 @@
+<?php
+
+declare(strict_types=1);
+
+namespace app\Controllers\School;
+
+use app\Models\School\ProduitModel;
+use app\Models\School\ReservationModel;
+use app\Utils\Csrf;
+use app\Utils\Flash;
+use DomainException;
+use Throwable;
+
+/** Réservation en ligne de plusieurs livres par un utilisateur connecté. */
+final class ReservationController extends Controller
+{
+    public function create(): void
+    {
+        $user = $this->requireUser();
+        if ($user === null) {
+            return;
+        }
+
+        $this->renderForm((new ProduitModel($this->app->db()))->all(), [], []);
+    }
+
+    public function store(): void
+    {
+        $user = $this->requireUser();
+        if ($user === null) {
+            return;
+        }
+
+        $data = $this->app->request()->data->getData();
+        if (!Csrf::validate(isset($data['_csrf']) ? (string) $data['_csrf'] : null)) {
+            Flash::set('error', 'Formulaire invalide ou expiré.');
+            $this->app->redirect('/reservations/ajouter');
+            return;
+        }
+
+        $rawQuantities = $data['quantites'] ?? [];
+        $quantities = [];
+        $errors = [];
+        if (!is_array($rawQuantities)) {
+            $errors[] = 'Les quantités envoyées sont invalides.';
+            $rawQuantities = [];
+        } else {
+            foreach ($rawQuantities as $productId => $rawQuantity) {
+                if (!is_scalar($rawQuantity)) {
+                    $rawQuantities[$productId] = '';
+                    $errors[] = 'Une quantité est invalide.';
+                    continue;
+                }
+                $value = trim((string) $rawQuantity);
+                $rawQuantities[$productId] = $value;
+                if ($value === '') {
+                    continue;
+                }
+
+                $quantity = filter_var($value, FILTER_VALIDATE_INT);
+                if ($quantity === false || $quantity < 0) {
+                    $errors[] = 'Saisissez une quantité entière positive ou nulle pour chaque livre.';
+                    continue;
+                }
+                if ($quantity === 0) {
+                    continue;
+                }
+
+                $id = filter_var((string) $productId, FILTER_VALIDATE_INT);
+                if ($id === false || $id <= 0) {
+                    $errors[] = 'Un livre sélectionné est invalide.';
+                    continue;
+                }
+                $quantities[(int) $id] = ($quantities[(int) $id] ?? 0) + (int) $quantity;
+            }
+        }
+
+        if ($quantities === [] && $errors === []) {
+            $errors[] = 'Choisissez au moins un livre en indiquant une quantité.';
+        }
+        if ($errors !== []) {
+            $this->renderForm((new ProduitModel($this->app->db()))->all(), $rawQuantities, $errors);
+            return;
+        }
+
+        try {
+            $reservationId = (new ReservationModel($this->app->db()))->create(
+                (int) $user['id_personne'],
+                $quantities
+            );
+            $this->app->redirect('/reservations/' . $reservationId . '/confirmation');
+        } catch (DomainException $e) {
+            $this->renderForm((new ProduitModel($this->app->db()))->all(), $rawQuantities, [$e->getMessage()]);
+        } catch (Throwable $e) {
+            $this->renderForm(
+                (new ProduitModel($this->app->db()))->all(),
+                $rawQuantities,
+                ['La réservation n’a pas pu être enregistrée. Vérifiez le stock disponible et réessayez.']
+            );
+        }
+    }
+
+    public function confirmation(string $id): void
+    {
+        $user = $this->requireUser();
+        if ($user === null) {
+            return;
+        }
+
+        $reservation = (new ReservationModel($this->app->db()))->findWithLines((int) $id);
+        if ($reservation === null) {
+            $this->notFound('Cette réservation n’existe pas.');
+            return;
+        }
+        if ((int) $reservation['reservation']['id_personne'] !== (int) $user['id_personne']
+            && !$this->authorization()->isAdmin($user)) {
+            $this->forbidden('Vous ne pouvez consulter que vos propres réservations.');
+            return;
+        }
+
+        $this->render('reservation_confirmation', $reservation);
+    }
+
+    private function renderForm(array $products, array $quantities, array $errors): void
+    {
+        $availableProducts = array_values(array_filter(
+            $products,
+            static fn (array $product): bool => (int) ($product['stock'] ?? 0) > 0
+        ));
+        $this->render('reservation_form', [
+            'products' => $availableProducts,
+            'quantities' => $quantities,
+            'errors' => $errors,
+        ]);
+    }
+}

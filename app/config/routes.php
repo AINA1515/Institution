@@ -193,3 +193,13 @@ $router->group('', function (Router $router) use ($app) {
         echo '<h1>Hello world! Oh hey ' . htmlspecialchars((string) $name, ENT_QUOTES, 'UTF-8') . '!</h1>';
     });
 }, [SecurityHeadersMiddleware::class]);
+
+// Page affichée lorsqu'aucune route ne correspond à l'URL demandée.
+$app->map('notFound', function () use ($app): void {
+    (new SecurityHeadersMiddleware($app))->before([]);
+    $app->response()->status(404);
+    \app\Utils\View::render($app, 'Views/School/erreur', [
+        'status' => 404,
+        'message' => 'La page demandée est introuvable. Elle a peut-être été déplacée ou supprimée.',
+    ]);
+});

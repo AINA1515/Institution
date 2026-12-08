@@ -8,6 +8,7 @@ use app\Utils\View;
 use app\Controllers\School\ProfileController;
 use app\Controllers\School\StudentController;
 use app\Controllers\School\UserController;
+use app\Controllers\Auth\AuthController;
 
 /**
  * @var Router $router
@@ -74,4 +75,5 @@ $router->get('/utilisateurs', function () use ($app) {
 
 $router->get('/eleves', function () use ($app) {
     (new StudentController($app))->index();
+});
 });

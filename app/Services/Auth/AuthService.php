@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace app\Services\Auth;
 
 use app\Models\Auth\AuthAttemptModel;
+use app\Models\Auth\AuditLogModel;
 use app\Models\Auth\AuthTokenModel;
 use app\Models\Auth\RevokedTokenModel;
 use app\Models\School\PersonneModel;
@@ -36,6 +37,7 @@ final class AuthService
     private PersonneModel $personnes;
     private AuthTokenModel $tokens;
     private AuthAttemptModel $attempts;
+    private AuditLogModel $auditLog;
     private RevokedTokenModel $revoked;
     private MailService $mailer;
 
@@ -63,6 +65,7 @@ final class AuthService
         $this->personnes = new PersonneModel($db);
         $this->tokens = new AuthTokenModel($db);
         $this->attempts = new AuthAttemptModel($db);
+        $this->auditLog = new AuditLogModel($db);
         $this->revoked = new RevokedTokenModel($db);
         $this->mailer = new MailService($config['mail'] ?? [], $config['app'] ?? []);
     }
@@ -162,12 +165,14 @@ final class AuthService
 
         if (Validator::isValidEmail($email) === false || $password === '') {
             $this->attempts->record('login', $email !== '' ? $email : 'invalide', $ip, $userAgent, false);
+            $this->recordFailedLogin(null, $email, 'invalid_input', $ip, $userAgent);
 
             return $genericInvalid;
         }
 
         if ($this->loginRateLimited($email, $ip)) {
             $this->attempts->record('login', $email, $ip, $userAgent, false);
+            $this->recordFailedLogin(null, $email, 'rate_limited', $ip, $userAgent);
 
             return [
                 'success'      => false,
@@ -183,12 +188,14 @@ final class AuthService
             // Coût de calcul comparable à une vérification réelle.
             password_verify($password, self::DUMMY_HASH);
             $this->attempts->record('login', $email, $ip, $userAgent, false);
+            $this->recordFailedLogin(null, $email, 'invalid_credentials', $ip, $userAgent);
 
             return $genericInvalid;
         }
 
         if ($this->userIsLocked($user)) {
             $this->attempts->record('login', $email, $ip, $userAgent, false);
+            $this->recordFailedLogin((int) $user['id_personne'], $email, 'account_locked', $ip, $userAgent);
 
             return [
                 'success'      => false,
@@ -212,6 +219,7 @@ final class AuthService
                 (int) $this->security['lock_minutes']
             );
             $this->attempts->record('login', $email, $ip, $userAgent, false);
+            $this->recordFailedLogin((int) $user['id_personne'], $email, 'invalid_credentials', $ip, $userAgent);
 
             return $genericInvalid;
         }
@@ -225,6 +233,7 @@ final class AuthService
             $this->personnes->clearFailedLogins((int) $user['id_personne']);
             $this->attempts->record('login', $email, $ip, $userAgent, true);
             $this->attempts->clearFailuresForEmail('login', $email);
+            $this->recordFailedLogin((int) $user['id_personne'], $email, 'email_not_verified', $ip, $userAgent);
 
             return [
                 'success'    => false,
@@ -603,6 +612,26 @@ final class AuthService
     // ------------------------------------------------------------------
     // Internes
     // ------------------------------------------------------------------
+
+    private function recordFailedLogin(?int $personId, string $email, string $reason, string $ip, ?string $userAgent): void
+    {
+        try {
+            $this->auditLog->record(
+                'auth.login.failed',
+                $personId,
+                'personne',
+                $personId !== null ? (string) $personId : null,
+                [
+                    'email' => mb_substr($email, 0, 255),
+                    'reason' => $reason,
+                ],
+                $ip !== '' ? $ip : null,
+                $userAgent
+            );
+        } catch (Throwable $e) {
+            // A logging failure must not change the generic authentication response.
+        }
+    }
 
     private function establishSession(array $user): void
     {

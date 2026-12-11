@@ -75,6 +75,7 @@ $chartValues = json_encode(array_map('intval', array_values((array) $stats)), JS
                     </section>
                 </div>
             </div>
+            <p id="dashboard-charts-status" class="small text-muted mt-2" role="status" aria-live="polite">Chargement des graphiques…</p>
         <?php endif; ?>
 
         <div class="row g-3">
@@ -173,6 +174,5 @@ $chartValues = json_encode(array_map('intval', array_values((array) $stats)), JS
     </div>
 </div>
 
-<script src="/assets/js/chart.umd.min.js" defer nonce="<?= htmlspecialchars((string) ($cspNonce ?? ''), ENT_QUOTES, 'UTF-8') ?>"></script>
 <script src="/assets/js/dashboard-charts.js" defer nonce="<?= htmlspecialchars((string) ($cspNonce ?? ''), ENT_QUOTES, 'UTF-8') ?>"></script>
 <?php require __DIR__ . '/../Auth/partials/auth_footer.php'; ?>

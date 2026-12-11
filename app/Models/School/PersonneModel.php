@@ -336,6 +336,11 @@ class PersonneModel
         return (int) $stmt->fetchColumn();
     }
 
+    public function countAll(): int
+    {
+        return (int) $this->db->query('SELECT COUNT(*) FROM personne')->fetchColumn();
+    }
+
     public function delete(int $id): bool
     {
         $this->db->beginTransaction();

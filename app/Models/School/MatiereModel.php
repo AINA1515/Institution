@@ -20,6 +20,19 @@ class MatiereModel
         $this->db = $db ?? \Flight::db();
     }
 
+    public function countAll(): int
+    {
+        return (int) $this->db->query('SELECT COUNT(*) FROM matiere')->fetchColumn();
+    }
+
+    public function countForPersonne(int $personneId): int
+    {
+        $stmt = $this->db->prepare('SELECT COUNT(*) FROM personne_matiere WHERE id_personne = :id');
+        $stmt->execute([':id' => $personneId]);
+
+        return (int) $stmt->fetchColumn();
+    }
+
     /**
      * @return list<array<string,mixed>>
      */

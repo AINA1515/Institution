@@ -18,6 +18,33 @@ class EmploiDuTempsModel
         $this->db = $db ?? \Flight::db();
     }
 
+    public function countAll(): int
+    {
+        return (int) $this->db->query('SELECT COUNT(*) FROM emploidutemps')->fetchColumn();
+    }
+
+    public function countForProf(int $profId): int
+    {
+        $stmt = $this->db->prepare('SELECT COUNT(*) FROM emploidutemps WHERE id_prof = :id');
+        $stmt->execute([':id' => $profId]);
+
+        return (int) $stmt->fetchColumn();
+    }
+
+    /** @param list<int> $classeIds */
+    public function countForClasses(array $classeIds): int
+    {
+        if ($classeIds === []) {
+            return 0;
+        }
+
+        $placeholders = implode(', ', array_fill(0, count($classeIds), '?'));
+        $stmt = $this->db->prepare('SELECT COUNT(*) FROM emploidutemps WHERE id_classe IN (' . $placeholders . ')');
+        $stmt->execute(array_values($classeIds));
+
+        return (int) $stmt->fetchColumn();
+    }
+
     /**
      * @return list<array<string,mixed>>
      */

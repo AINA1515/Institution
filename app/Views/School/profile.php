@@ -1,6 +1,8 @@
 <?php
 $title = 'Profil';
 require __DIR__ . '/../Auth/partials/auth_header.php';
+$breadcrumbs = [['label' => 'Tableau de bord', 'url' => '/tableau-de-bord'], ['label' => 'Profil']];
+require __DIR__ . '/partials/breadcrumb.php';
 
 $user = $user ?? [];
 $profile = $profile ?? [];

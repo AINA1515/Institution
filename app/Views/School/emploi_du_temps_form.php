@@ -5,6 +5,8 @@ $fieldError = static fn (string $field): string => isset($errors[$field]) ? '<di
 $classes = (array) ($classes ?? []); $subjects = (array) ($subjects ?? []); $teachers = (array) ($teachers ?? []);
 $title = $edit ? 'Modifier un créneau' : 'Ajouter un créneau';
 require __DIR__ . '/../Auth/partials/auth_header.php';
+$breadcrumbs = [['label' => 'Tableau de bord', 'url' => '/tableau-de-bord'], ['label' => 'Emploi du temps', 'url' => '/emploi-du-temps'], ['label' => $title]];
+require __DIR__ . '/partials/breadcrumb.php';
 $selected = static fn (string $key, $value): string => (string) ($lesson[$key] ?? '') === (string) $value ? 'selected' : '';
 ?>
 <div class="row justify-content-center"><div class="col-12 col-lg-8"><div class="card shadow-sm"><div class="card-body p-4">

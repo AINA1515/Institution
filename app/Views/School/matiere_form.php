@@ -5,6 +5,8 @@ $errors = (array) ($errors ?? []);
 $fieldError = static fn (string $field): string => isset($errors[$field]) ? '<div class="invalid-feedback d-block">' . htmlspecialchars((string) $errors[$field], ENT_QUOTES, 'UTF-8') . '</div>' : '';
 $title = $edit ? 'Modifier une matière' : 'Ajouter une matière';
 require __DIR__ . '/../Auth/partials/auth_header.php';
+$breadcrumbs = [['label' => 'Tableau de bord', 'url' => '/tableau-de-bord'], ['label' => 'Matières', 'url' => '/matieres'], ['label' => $title]];
+require __DIR__ . '/partials/breadcrumb.php';
 $matiereId = (int) ($matiere['id_matiere'] ?? 0);
 ?>
 

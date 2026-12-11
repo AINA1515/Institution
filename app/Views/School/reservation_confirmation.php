@@ -11,6 +11,8 @@ $statusTitles = [
 ];
 $title = $statusTitles[$status] ?? 'Réservation';
 require __DIR__ . '/../Auth/partials/auth_header.php';
+$breadcrumbs = [['label' => 'Tableau de bord', 'url' => '/tableau-de-bord'], ['label' => 'Réservations', 'url' => '/reservations/ajouter'], ['label' => 'Confirmation de réservation']];
+require __DIR__ . '/partials/breadcrumb.php';
 ?>
 
 <div class="row justify-content-center">

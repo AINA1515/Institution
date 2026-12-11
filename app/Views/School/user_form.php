@@ -10,6 +10,8 @@ $userId = (int) ($profile['id_personne'] ?? 0);
 $isEdit = $mode === 'edit';
 $title = $isEdit ? 'Modifier un utilisateur' : 'Créer un utilisateur';
 require __DIR__ . '/../Auth/partials/auth_header.php';
+$breadcrumbs = [['label' => 'Tableau de bord', 'url' => '/tableau-de-bord'], ['label' => 'Utilisateurs', 'url' => '/utilisateurs'], ['label' => $title]];
+require __DIR__ . '/partials/breadcrumb.php';
 ?>
 
 <div class="row justify-content-center">

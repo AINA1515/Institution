@@ -1,6 +1,8 @@
 <?php
 $title = 'Modifier le profil';
 require __DIR__ . '/../Auth/partials/auth_header.php';
+$breadcrumbs = [['label' => 'Tableau de bord', 'url' => '/tableau-de-bord'], ['label' => 'Profil', 'url' => '/profil/' . (int) ($profile['id_personne'] ?? 0)], ['label' => 'Modifier le profil']];
+require __DIR__ . '/partials/breadcrumb.php';
 
 $profile = $profile ?? [];
 $personId = (int) ($profile['id_personne'] ?? 0);

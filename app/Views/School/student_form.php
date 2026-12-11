@@ -4,6 +4,8 @@ $errors = (array) ($errors ?? []);
 $fieldError = static fn (string $field): string => isset($errors[$field]) ? '<div class="invalid-feedback d-block">' . htmlspecialchars((string) $errors[$field], ENT_QUOTES, 'UTF-8') . '</div>' : '';
 $title = $edit ? 'Modifier un élève' : 'Ajouter un élève';
 require __DIR__ . '/../Auth/partials/auth_header.php';
+$breadcrumbs = [['label' => 'Tableau de bord', 'url' => '/tableau-de-bord'], ['label' => 'Élèves', 'url' => '/eleves'], ['label' => $title]];
+require __DIR__ . '/partials/breadcrumb.php';
 $value = static fn (string $key): string => htmlspecialchars((string) ($student[$key] ?? ''), ENT_QUOTES, 'UTF-8');
 ?>
 <div class="row justify-content-center"><div class="col-12 col-lg-8"><div class="card shadow-sm"><div class="card-body p-4">

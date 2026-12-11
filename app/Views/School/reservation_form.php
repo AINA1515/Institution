@@ -1,6 +1,8 @@
 <?php
 $title = 'Réserver des livres';
 require __DIR__ . '/../Auth/partials/auth_header.php';
+$breadcrumbs = [['label' => 'Tableau de bord', 'url' => '/tableau-de-bord'], ['label' => 'Livres', 'url' => '/livres'], ['label' => 'Réserver des livres']];
+require __DIR__ . '/partials/breadcrumb.php';
 $products = (array) ($products ?? []);
 $quantities = (array) ($quantities ?? []);
 $errors = (array) ($errors ?? []);

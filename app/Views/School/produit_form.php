@@ -4,6 +4,8 @@ $title = $edit ? 'Modifier un livre' : 'Ajouter un livre';
 $error = static fn (string $field): string => isset($errors[$field]) ? '<div class="invalid-feedback d-block">' . htmlspecialchars((string) $errors[$field], ENT_QUOTES, 'UTF-8') . '</div>' : '';
 $value = static fn (string $field, $default = ''): string => htmlspecialchars((string) ($p[$field] ?? $default), ENT_QUOTES, 'UTF-8');
 require __DIR__ . '/../Auth/partials/auth_header.php';
+$breadcrumbs = [['label' => 'Tableau de bord', 'url' => '/tableau-de-bord'], ['label' => 'Livres', 'url' => '/livres'], ['label' => $title]];
+require __DIR__ . '/partials/breadcrumb.php';
 ?>
 <div class="card shadow-sm"><div class="card-body"><h1 class="h4"><?= htmlspecialchars($title, ENT_QUOTES, 'UTF-8') ?></h1>
 <?php if ($errors !== []): ?><div class="alert alert-danger" role="alert">Veuillez corriger les champs signalés.</div><?php endif; ?>

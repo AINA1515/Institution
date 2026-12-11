@@ -8,6 +8,8 @@ $subjects = (array) ($subjects ?? []);
 $noteId = (int) ($note['id_note'] ?? 0);
 $title = $edit ? 'Modifier une note' : 'Ajouter une note';
 require __DIR__ . '/../Auth/partials/auth_header.php';
+$breadcrumbs = [['label' => 'Tableau de bord', 'url' => '/tableau-de-bord'], ['label' => 'Notes', 'url' => '/notes'], ['label' => $title]];
+require __DIR__ . '/partials/breadcrumb.php';
 $types = ['Devoir' => 'Devoir', 'Examen' => 'Examen', 'Controle' => 'Contrôle', 'Projet' => 'Projet'];
 ?>
 

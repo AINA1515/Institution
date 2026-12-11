@@ -7,5 +7,3 @@ db/ecole.db
 # Secrets éventuels
 .env
 .env.local
-
-db/ecole.db

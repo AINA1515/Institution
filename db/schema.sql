@@ -270,6 +270,20 @@ CREATE TABLE reservation (
 CREATE INDEX idx_reservation_personne ON reservation(id_personne);
 CREATE INDEX idx_reservation_statut ON reservation(statut);
 CREATE INDEX idx_reservation_date ON reservation(date_reservation);
+CREATE TABLE historique_statut_commande (
+    id_historique INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_reservation INTEGER NOT NULL,
+    ancien_statut TEXT,
+    nouveau_statut TEXT NOT NULL CHECK (
+        nouveau_statut IN ('brouillon', 'confirmee', 'retiree', 'annulee')
+    ),
+    id_utilisateur INTEGER,
+    date_changement TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_utilisateur) REFERENCES personne(id_personne)
+        ON DELETE SET NULL ON UPDATE CASCADE
+);
+CREATE INDEX idx_historique_commande_date ON historique_statut_commande(id_reservation, date_changement);
+CREATE INDEX idx_historique_utilisateur_date ON historique_statut_commande(id_utilisateur, date_changement);
 CREATE TABLE reservation_ligne (
     id_reservation_ligne INTEGER PRIMARY KEY AUTOINCREMENT,
     id_reservation INTEGER NOT NULL,

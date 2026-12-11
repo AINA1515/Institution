@@ -12,6 +12,14 @@ use Throwable;
 /** Création des réservations de livres et consultation du récapitulatif. */
 final class ReservationModel
 {
+    /** @var array<string,list<string>> Transitions actuellement prises en charge. */
+    private const ALLOWED_STATUS_TRANSITIONS = [
+        'brouillon' => ['annulee'],
+        'confirmee' => ['annulee'],
+        'retiree' => [],
+        'annulee' => [],
+    ];
+
     private PDO $db;
 
     public function __construct(?PDO $db = null)
@@ -89,6 +97,8 @@ final class ReservationModel
             $reservation->execute([':personne' => $personId, ':date_limite' => $dateLimite]);
             $reservationId = (int) $this->db->lastInsertId();
 
+            $this->recordStatusChange($reservationId, null, 'confirmee', $personId);
+
             $insertLine = $this->db->prepare(
                 'INSERT INTO reservation_ligne (id_reservation, id_produit, quantite, prix_unitaire)
                  VALUES (:reservation, :product, :quantity, :unit_price)'
@@ -140,7 +150,7 @@ final class ReservationModel
     }
 
     /** Annule une réservation active et rend le stock si elle était confirmée. */
-    public function cancelByManager(int $id): void
+    public function cancelByManager(int $id, int $managerId): void
     {
         $this->db->beginTransaction();
 
@@ -148,9 +158,7 @@ final class ReservationModel
             $stmt = $this->db->prepare('SELECT statut FROM reservation WHERE id_reservation = :id');
             $stmt->execute([':id' => $id]);
             $status = $stmt->fetchColumn();
-            if (!in_array($status, ['brouillon', 'confirmee'], true)) {
-                throw new DomainException('Seule une réservation en brouillon ou confirmée peut être annulée.');
-            }
+            $this->assertStatusTransitionAllowed($status, 'annulee');
 
             $stmt = $this->db->prepare(
                 "UPDATE reservation
@@ -166,6 +174,7 @@ final class ReservationModel
                 $this->restoreStock($id);
             }
 
+            $this->recordStatusChange($id, (string) $status, 'annulee', $managerId);
             $this->db->commit();
         } catch (Throwable $e) {
             if ($this->db->inTransaction()) {
@@ -173,6 +182,46 @@ final class ReservationModel
             }
             throw $e;
         }
+    }
+
+    private function assertStatusTransitionAllowed(mixed $oldStatus, string $newStatus): void
+    {
+        if ($oldStatus === false
+            || !in_array($newStatus, self::ALLOWED_STATUS_TRANSITIONS[(string) $oldStatus] ?? [], true)) {
+            throw new DomainException('Seule une réservation en brouillon ou confirmée peut être annulée.');
+        }
+    }
+
+    private function recordStatusChange(int $reservationId, ?string $oldStatus, string $newStatus, int $actorId): void
+    {
+        $stmt = $this->db->prepare(
+            'INSERT INTO historique_statut_commande
+                (id_reservation, ancien_statut, nouveau_statut, id_utilisateur)
+             VALUES (:reservation, :old_status, :new_status, :actor)'
+        );
+        $stmt->execute([
+            ':reservation' => $reservationId,
+            ':old_status' => $oldStatus,
+            ':new_status' => $newStatus,
+            ':actor' => $actorId,
+        ]);
+    }
+
+    /** @return list<array<string,mixed>> */
+    public function statusHistory(int $reservationId): array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT h.ancien_statut, h.nouveau_statut, h.date_changement,
+                    p.email AS utilisateur_email,
+                    p.prenom AS utilisateur_prenom, p.nom AS utilisateur_nom
+             FROM historique_statut_commande h
+             LEFT JOIN personne p ON p.id_personne = h.id_utilisateur
+             WHERE h.id_reservation = :reservation
+             ORDER BY h.date_changement ASC, h.id_historique ASC'
+        );
+        $stmt->execute([':reservation' => $reservationId]);
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
     private function restoreStock(int $reservationId): void

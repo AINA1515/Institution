@@ -9,6 +9,7 @@ use app\Models\School\EmploiDuTempsModel;
 use app\Models\School\MatiereModel;
 use app\Models\School\NoteModel;
 use app\Models\School\PersonneModel;
+use app\Models\School\ProduitModel;
 
 /**
  * Tableau de bord : point d'entrée de l'application, avec des liens adaptés
@@ -30,8 +31,19 @@ final class DashboardController extends Controller
         $matieres = new MatiereModel($this->app->db());
         $notes = new NoteModel($this->app->db());
         $emploi = new EmploiDuTempsModel($this->app->db());
+        $lowStockBooks = [];
+        $lowStockThreshold = 5;
+        $config = (array) $this->app->get('config');
+        if (isset($config['app']['low_stock_threshold'])) {
+            $lowStockThreshold = max(0, (int) $config['app']['low_stock_threshold']);
+        }
+        $query = $this->app->request()->query->getData();
+        if (isset($query['stock_threshold']) && is_scalar($query['stock_threshold'])) {
+            $lowStockThreshold = max(0, min(999999, (int) $query['stock_threshold']));
+        }
 
         if ($auth->isAdmin($user)) {
+            $lowStockBooks = (new ProduitModel($this->app->db()))->lowStock($lowStockThreshold);
             $stats = [
                 'Utilisateurs' => $personnes->countAll(),
                 'Élèves'       => $personnes->countWithRole('eleve'),
@@ -62,6 +74,8 @@ final class DashboardController extends Controller
             'user'       => $user,
             'accessRole' => $auth->accessRole($user),
             'stats'      => $stats,
+            'lowStockBooks' => $lowStockBooks,
+            'lowStockThreshold' => $lowStockThreshold,
         ]);
     }
 }

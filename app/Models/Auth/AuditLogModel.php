@@ -47,23 +47,64 @@ final class AuditLogModel
         ]);
     }
 
-    /** @return array{items:list<array<string,mixed>>,page:int,pages:int,total:int} */
-    public function paginate(int $page = 1, int $perPage = 50): array
+    /** @return list<string> */
+    public function actions(): array
     {
-        $total = (int) $this->db->query('SELECT COUNT(*) FROM audit_log')->fetchColumn();
+        $stmt = $this->db->query('SELECT DISTINCT action FROM audit_log ORDER BY action');
+
+        return array_map('strval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+    }
+
+    /** @param array{action?:string,user?:string,date_from?:string,date_to?:string} $filters
+     *  @return array{items:list<array<string,mixed>>,page:int,pages:int,total:int}
+     */
+    public function paginate(int $page = 1, int $perPage = 50, array $filters = []): array
+    {
+        $where = [];
+        $params = [];
+
+        if (($filters['action'] ?? '') !== '') {
+            $where[] = 'al.action = :action';
+            $params[':action'] = $filters['action'];
+        }
+        if (($filters['user'] ?? '') !== '') {
+            $where[] = '(CAST(al.id_personne AS TEXT) = :actor_id OR
+                         LOWER(COALESCE(p.email, \'\') || \' \' || COALESCE(p.prenom, \'\') || \' \' || COALESCE(p.nom, \'\')) LIKE :actor_search)';
+            $params[':actor_id'] = $filters['user'];
+            $params[':actor_search'] = '%' . mb_strtolower($filters['user']) . '%';
+        }
+        if (($filters['date_from'] ?? '') !== '') {
+            $where[] = 'al.created_at >= :date_from';
+            $params[':date_from'] = $filters['date_from'] . ' 00:00:00';
+        }
+        if (($filters['date_to'] ?? '') !== '') {
+            $where[] = 'al.created_at <= :date_to';
+            $params[':date_to'] = $filters['date_to'] . ' 23:59:59';
+        }
+
+        $whereSql = $where !== [] ? ' WHERE ' . implode(' AND ', $where) : '';
+        $count = $this->db->prepare(
+            'SELECT COUNT(*) FROM audit_log al
+             LEFT JOIN personne p ON p.id_personne = al.id_personne' . $whereSql
+        );
+        $count->execute($params);
+        $total = (int) $count->fetchColumn();
+        $perPage = max(1, min($perPage, 100));
         $pages = max(1, (int) ceil($total / $perPage));
         $page = min(max(1, $page), $pages);
         $offset = ($page - 1) * $perPage;
 
-        $stmt = $this->db->query(
+        $stmt = $this->db->prepare(
             'SELECT al.id_audit_log, al.id_personne, al.action, al.entity_type, al.entity_id,
                     al.details, al.ip_address, al.user_agent, al.created_at,
                     p.email AS actor_email, p.prenom AS actor_prenom, p.nom AS actor_nom
              FROM audit_log al
              LEFT JOIN personne p ON p.id_personne = al.id_personne
+             ' . $whereSql . '
              ORDER BY al.id_audit_log DESC
              LIMIT ' . (int) $perPage . ' OFFSET ' . (int) $offset
         );
+        $stmt->execute($params);
 
         return [
             'items' => $stmt->fetchAll(PDO::FETCH_ASSOC),

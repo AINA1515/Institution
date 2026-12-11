@@ -3,6 +3,9 @@ $title = 'Journal d’audit';
 require __DIR__ . '/../Auth/partials/auth_header.php';
 $pagination = (array) ($pagination ?? []);
 $entries = (array) ($pagination['items'] ?? []);
+$filters = (array) ($filters ?? []);
+$actions = (array) ($actions ?? []);
+$filterErrors = (array) ($filterErrors ?? []);
 ?>
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
@@ -12,6 +15,50 @@ $entries = (array) ($pagination['items'] ?? []);
     </div>
     <a class="btn btn-outline-secondary btn-sm" href="/tableau-de-bord">Retour au tableau de bord</a>
 </div>
+
+<?php if ($filterErrors !== []): ?>
+    <div class="alert alert-warning" role="alert">
+        <?php foreach ($filterErrors as $error): ?>
+            <div><?= htmlspecialchars((string) $error, ENT_QUOTES, 'UTF-8') ?></div>
+        <?php endforeach; ?>
+    </div>
+<?php endif; ?>
+
+<form method="get" action="/admin/journal" class="card card-body shadow-sm mb-3">
+    <div class="row g-3 align-items-end">
+        <div class="col-12 col-md-6 col-xl-3">
+            <label class="form-label" for="filter-action">Action</label>
+            <select class="form-select" id="filter-action" name="action">
+                <option value="">Toutes les actions</option>
+                <?php foreach ($actions as $action): ?>
+                    <option value="<?= htmlspecialchars((string) $action, ENT_QUOTES, 'UTF-8') ?>" <?= ($filters['action'] ?? '') === $action ? 'selected' : '' ?>>
+                        <?= htmlspecialchars((string) $action, ENT_QUOTES, 'UTF-8') ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        <div class="col-12 col-md-6 col-xl-3">
+            <label class="form-label" for="filter-user">Utilisateur</label>
+            <input class="form-control" id="filter-user" name="user" type="search" maxlength="100"
+                   placeholder="Nom, e-mail ou identifiant"
+                   value="<?= htmlspecialchars((string) ($filters['user'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+        </div>
+        <div class="col-6 col-xl-2">
+            <label class="form-label" for="filter-date-from">Du</label>
+            <input class="form-control" id="filter-date-from" name="date_from" type="date"
+                   value="<?= htmlspecialchars((string) ($filters['date_from'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+        </div>
+        <div class="col-6 col-xl-2">
+            <label class="form-label" for="filter-date-to">Au</label>
+            <input class="form-control" id="filter-date-to" name="date_to" type="date"
+                   value="<?= htmlspecialchars((string) ($filters['date_to'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+        </div>
+        <div class="col-12 col-xl-2 d-flex gap-2">
+            <button class="btn btn-primary" type="submit">Filtrer</button>
+            <a class="btn btn-outline-secondary" href="/admin/journal">Effacer</a>
+        </div>
+    </div>
+</form>
 
 <div class="card shadow-sm">
     <div class="table-responsive">

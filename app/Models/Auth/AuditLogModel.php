@@ -46,4 +46,30 @@ final class AuditLogModel
             ':user_agent' => $userAgent !== null ? mb_substr($userAgent, 0, 255) : null,
         ]);
     }
+
+    /** @return array{items:list<array<string,mixed>>,page:int,pages:int,total:int} */
+    public function paginate(int $page = 1, int $perPage = 50): array
+    {
+        $total = (int) $this->db->query('SELECT COUNT(*) FROM audit_log')->fetchColumn();
+        $pages = max(1, (int) ceil($total / $perPage));
+        $page = min(max(1, $page), $pages);
+        $offset = ($page - 1) * $perPage;
+
+        $stmt = $this->db->query(
+            'SELECT al.id_audit_log, al.id_personne, al.action, al.entity_type, al.entity_id,
+                    al.details, al.ip_address, al.user_agent, al.created_at,
+                    p.email AS actor_email, p.prenom AS actor_prenom, p.nom AS actor_nom
+             FROM audit_log al
+             LEFT JOIN personne p ON p.id_personne = al.id_personne
+             ORDER BY al.id_audit_log DESC
+             LIMIT ' . (int) $perPage . ' OFFSET ' . (int) $offset
+        );
+
+        return [
+            'items' => $stmt->fetchAll(PDO::FETCH_ASSOC),
+            'page' => $page,
+            'pages' => $pages,
+            'total' => $total,
+        ];
+    }
 }

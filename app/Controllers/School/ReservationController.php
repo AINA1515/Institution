@@ -26,7 +26,8 @@ final class ReservationController extends Controller
 
     public function cancelByManager(string $id): void
     {
-        if ($this->requireManager() === null) {
+        $manager = $this->requireManager();
+        if ($manager === null) {
             return;
         }
 
@@ -38,7 +39,19 @@ final class ReservationController extends Controller
         }
 
         try {
-            (new ReservationModel($this->app->db()))->cancelByManager((int) $id);
+            $reservationId = (int) $id;
+            $model = new ReservationModel($this->app->db());
+            $before = $model->findWithLines($reservationId);
+            $model->cancelByManager($reservationId);
+            $reservation = (array) ($before['reservation'] ?? []);
+            $this->auditEvent($manager, 'delete.logical', 'reservation', $reservationId, [
+                'deletion_type' => 'logique',
+                'status_before' => (string) ($reservation['statut'] ?? ''),
+                'status_after' => 'annulee',
+                'motif' => 'admin',
+                'id_client' => (int) ($reservation['id_personne'] ?? 0),
+                'total' => (float) ($reservation['total'] ?? 0),
+            ]);
             Flash::set('success', 'Réservation annulée. Le stock réservé a été rendu disponible.');
         } catch (DomainException $e) {
             Flash::set('error', $e->getMessage());

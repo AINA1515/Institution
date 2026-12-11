@@ -8,5 +8,16 @@ final class CategorieController extends Controller {
  public function form(?array $c=null,array $errors=[]):void{if($this->admin()===null)return;$this->render('categorie_form',['categorie'=>$c??[],'edit'=>$c!==null,'errors'=>$errors]);}
  public function create():void{$this->form();} public function edit(string $id):void{$c=(new CategorieModel($this->app->db()))->find((int)$id);if($c===null){$this->notFound('Catégorie inexistante.');return;}$this->form($c);}
  public function save(?int $id=null):void{if($this->admin()===null)return;$d=$this->app->request()->data->getData();$back=$id?'/categories/'.$id.'/modifier':'/categories/ajouter';if(!FormSubmission::validate($d)){Flash::set('error','Formulaire invalide.');$this->app->redirect($back);return;}$input=['nom'=>trim((string)($d['nom']??'')),'description'=>trim((string)($d['description']??''))];$errors=[];if($input['nom']==='')$errors['nom']='Le nom est obligatoire.';if($errors!==[]){$this->form($input+['id_categorie'=>$id??0],$errors);return;}try{(new CategorieModel($this->app->db()))->save($input,$id);Flash::set('success',$id?'Catégorie modifiée.':'Catégorie ajoutée.');$this->app->redirect('/categories');}catch(PDOException $e){$this->form($input+['id_categorie'=>$id??0],['nom'=>'Cette catégorie existe déjà.']);}}
- public function delete(string $id):void{if($this->admin()===null)return;$d=$this->app->request()->data->getData();if(FormSubmission::validate($d)){try{$ok=(new CategorieModel($this->app->db()))->delete((int)$id);Flash::set($ok?'success':'error',$ok?'Catégorie supprimée.':'Catégorie inexistante.');}catch(PDOException $e){Flash::set('error','Impossible : cette catégorie contient encore des livres.');}}$this->app->redirect('/categories');}
+ public function delete(string $id):void{
+  $admin=$this->admin();if($admin===null)return;
+  $d=$this->app->request()->data->getData();
+  if(FormSubmission::validate($d)){
+   try{
+    $model=new CategorieModel($this->app->db());$categoryId=(int)$id;$category=$model->find($categoryId);$ok=$model->delete($categoryId);
+    if($ok){$this->auditEvent($admin,'delete.definitive','categorie',$categoryId,['deletion_type'=>'definitive','nom'=>(string)($category['nom']??'')]);}
+    Flash::set($ok?'success':'error',$ok?'Catégorie supprimée.':'Catégorie inexistante.');
+   }catch(PDOException $e){Flash::set('error','Impossible : cette catégorie contient encore des livres.');}
+  }
+  $this->app->redirect('/categories');
+ }
 }

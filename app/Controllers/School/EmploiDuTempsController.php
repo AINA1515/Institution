@@ -101,10 +101,24 @@ final class EmploiDuTempsController extends Controller
     public function update(string $id): void { $this->save((int) $id); }
     public function delete(string $id): void
     {
-        if ($this->requireAdmin() === null) return;
+        $admin = $this->requireAdmin();
+        if ($admin === null) return;
         $data = $this->app->request()->data->getData();
         if (!FormSubmission::validate($data)) { Flash::set('error', 'Formulaire invalide ou expiré.'); $this->app->redirect('/emploi-du-temps'); return; }
-        $deleted = (new EmploiDuTempsModel($this->app->db()))->delete((int) $id);
+        $model = new EmploiDuTempsModel($this->app->db());
+        $lessonId = (int) $id;
+        $lesson = $model->find($lessonId);
+        $deleted = $model->delete($lessonId);
+        if ($deleted) {
+            $this->auditEvent($admin, 'delete.definitive', 'emploi_du_temps', $lessonId, [
+                'deletion_type' => 'definitive',
+                'id_classe' => (int) ($lesson['id_classe'] ?? 0),
+                'id_matiere' => (int) ($lesson['id_matiere'] ?? 0),
+                'id_prof' => (int) ($lesson['id_prof'] ?? 0),
+                'jour' => (string) ($lesson['jour'] ?? ''),
+                'heure_debut' => (string) ($lesson['heure_debut'] ?? ''),
+            ]);
+        }
         Flash::set($deleted ? 'success' : 'error', $deleted ? 'Créneau supprimé.' : 'Ce créneau n’existe pas.');
         $this->app->redirect('/emploi-du-temps');
     }

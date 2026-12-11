@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace app\Controllers\School;
 
+use app\Models\Auth\AuditLogModel;
 use app\Services\Auth\AuthorizationService;
 use app\Utils\Flash;
 use app\Utils\View;
@@ -60,6 +61,26 @@ abstract class Controller
     protected function render(string $view, array $data = []): void
     {
         View::render($this->app, 'Views/School/' . $view, $data);
+    }
+
+    /** @param array<string,mixed> $actor @param array<string,mixed>|null $details */
+    protected function auditEvent(
+        array $actor,
+        string $action,
+        string $entityType,
+        int|string $entityId,
+        ?array $details = null
+    ): void {
+        $request = $this->app->request();
+        (new AuditLogModel($this->app->db()))->record(
+            $action,
+            isset($actor['id_personne']) ? (int) $actor['id_personne'] : null,
+            $entityType,
+            (string) $entityId,
+            $details,
+            (string) ($request->ip ?? '') ?: null,
+            (string) ($request->user_agent ?? '') ?: null
+        );
     }
 
     protected function renderError(int $status, string $message): void

@@ -80,10 +80,22 @@ final class ClasseController extends Controller
     public function update(string $id): void { $this->save((int) $id); }
     public function delete(string $id): void
     {
-        if ($this->requireAdmin() === null) return;
+        $admin = $this->requireAdmin();
+        if ($admin === null) return;
         $data = $this->app->request()->data->getData();
         if (!FormSubmission::validate($data)) { Flash::set('error', 'Formulaire invalide ou expiré.'); $this->app->redirect('/classes'); return; }
-        $deleted = (new ClasseModel($this->app->db()))->delete((int) $id);
+        $model = new ClasseModel($this->app->db());
+        $classeId = (int) $id;
+        $classe = $model->findWithDetails($classeId);
+        $deleted = $model->delete($classeId);
+        if ($deleted) {
+            $this->auditEvent($admin, 'delete.definitive', 'classe', $classeId, [
+                'deletion_type' => 'definitive',
+                'nom' => (string) ($classe['nom_classe'] ?? ''),
+                'annee_scolaire' => (string) ($classe['annee_scolaire'] ?? ''),
+                'cascade' => 'inscriptions, affectations et cours liés selon les contraintes de la base',
+            ]);
+        }
         Flash::set($deleted ? 'success' : 'error', $deleted ? 'Classe supprimée ainsi que ses données liées.' : 'Cette classe n’existe pas.');
         $this->app->redirect('/classes');
     }

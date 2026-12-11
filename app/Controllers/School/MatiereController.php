@@ -97,7 +97,8 @@ final class MatiereController extends Controller
 
     public function delete(string $id): void
     {
-        if ($this->requireAdmin() === null) {
+        $admin = $this->requireAdmin();
+        if ($admin === null) {
             return;
         }
 
@@ -116,6 +117,12 @@ final class MatiereController extends Controller
 
         try {
             if ($model->delete($matiereId)) {
+                $this->auditEvent($admin, 'delete.definitive', 'matiere', $matiereId, [
+                    'deletion_type' => 'definitive',
+                    'code' => (string) ($matiere['code'] ?? ''),
+                    'nom' => (string) ($matiere['nom'] ?? ''),
+                    'cascade' => 'notes, affectations et cours liés',
+                ]);
                 Flash::set('success', 'Matière supprimée ainsi que ses notes, affectations et cours liés.');
             } else {
                 Flash::set('error', 'La suppression de la matière a échoué.');

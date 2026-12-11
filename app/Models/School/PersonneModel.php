@@ -56,7 +56,7 @@ class PersonneModel
     {
         $stmt = $this->db->prepare(
             'SELECT id_personne, email, nom, prenom, telephone, adresse, matricule,
-                    poste, specialite, date_naissance, sexe, date_inscription
+                    poste, specialite, date_naissance, sexe, date_inscription, email_verified_at
              FROM personne
              WHERE id_personne = :id
              LIMIT 1'

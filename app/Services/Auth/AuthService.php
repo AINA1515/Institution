@@ -230,20 +230,6 @@ final class AuthService
             $this->personnes->setPasswordHash((int) $user['id_personne'], $this->hashPassword($password));
         }
 
-        if (empty($user['email_verified_at'])) {
-            $this->personnes->clearFailedLogins((int) $user['id_personne']);
-            $this->attempts->record('login', $email, $ip, $userAgent, true);
-            $this->attempts->clearFailuresForEmail('login', $email);
-            $this->recordFailedLogin((int) $user['id_personne'], $email, 'email_not_verified', $ip, $userAgent);
-
-            return [
-                'success'    => false,
-                'message'    => 'Votre adresse e-mail n\'est pas encore vérifiée. Consultez votre boîte de réception ou demandez un nouveau lien.',
-                'code'       => 'unverified',
-                'unverified' => true,
-            ];
-        }
-
         $this->personnes->touchLastLogin((int) $user['id_personne']);
         $this->attempts->record('login', $email, $ip, $userAgent, true);
         $this->attempts->clearFailuresForEmail('login', $email);
@@ -256,7 +242,9 @@ final class AuthService
 
         return [
             'success' => true,
-            'message' => 'Connexion réussie.',
+            'message' => empty($freshUser['email_verified_at'])
+                ? 'Connexion réussie avec accès restreint. Vérifiez votre adresse e-mail pour accéder aux réservations et aux classes.'
+                : 'Connexion réussie.',
             'code'    => 'ok',
             'user'    => $this->publicUser($freshUser),
         ];
@@ -281,7 +269,7 @@ final class AuthService
 
         $user = $this->personnes->findById($userId);
 
-        if ($user === null || empty($user['email_verified_at'])) {
+        if ($user === null) {
             $this->logout();
 
             return null;
@@ -383,7 +371,7 @@ final class AuthService
         }
 
         $user = $this->personnes->findById($personId);
-        if ($user === null || empty($user['email_verified_at'])) {
+        if ($user === null) {
             return ['success' => false, 'message' => 'Ce compte ne peut pas demander un changement d’adresse e-mail.'];
         }
 

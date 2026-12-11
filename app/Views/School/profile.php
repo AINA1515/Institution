@@ -17,6 +17,7 @@ $isProf = in_array('prof', $currentRoles, true);
 $canOpenClasses = $isAdmin || $isProf;
 
 $personId = (int) ($profile['id_personne'] ?? 0);
+$isOwnProfile = (int) ($user['id_personne'] ?? 0) === $personId;
 $name = trim((string) ($profile['prenom'] ?? '') . ' ' . (string) ($profile['nom'] ?? ''));
 $backLink = $isAdmin ? '/utilisateurs' : ($isProf ? '/eleves' : '/tableau-de-bord');
 $backLabel = $isAdmin ? 'Retour aux utilisateurs' : ($isProf ? 'Retour aux élèves' : 'Retour au tableau de bord');
@@ -76,6 +77,19 @@ $backLabel = $isAdmin ? 'Retour aux utilisateurs' : ($isProf ? 'Retour aux élè
                         <?php endif; ?>
                     </dd>
                 </dl>
+
+                <?php if ($isOwnProfile && empty($profile['email_verified_at'])): ?>
+                    <div class="alert alert-warning">
+                        <strong>Adresse e-mail non vérifiée.</strong>
+                        <form method="post" action="/verifier-email/renvoyer" class="d-inline ms-2">
+                            <?= $csrfField ?><?= \app\Utils\FormSubmission::field() ?>
+                            <input type="hidden" name="email" value="<?= htmlspecialchars((string) ($profile['email'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+                            <button class="btn btn-sm btn-outline-dark" type="submit">Renvoyer le lien</button>
+                        </form>
+                    </div>
+                <?php elseif (!empty($profile['email_verified_at'])): ?>
+                    <p class="text-success small">✓ Adresse e-mail vérifiée</p>
+                <?php endif; ?>
 
                 <h2 id="reservations" class="h5 border-top pt-3">Réservations de livres</h2>
                 <?php if ($reservations === []): ?>

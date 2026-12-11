@@ -88,7 +88,7 @@ class ClasseModel
             'SELECT p.id_personne, p.email, p.nom, p.prenom, p.matricule
              FROM personne p
              INNER JOIN personne_classe pc ON pc.id_personne = p.id_personne
-             WHERE pc.id_classe = :id
+             WHERE pc.id_classe = :id AND p.email_verified_at IS NOT NULL
              ORDER BY p.nom, p.prenom'
         );
         $stmt->execute([':id' => $classeId]);
@@ -136,7 +136,8 @@ class ClasseModel
             'SELECT c.id_classe, c.nom_classe, c.niveau, c.annee_scolaire
              FROM classe c
              INNER JOIN personne_classe pc ON pc.id_classe = c.id_classe
-             WHERE pc.id_personne = :id
+             INNER JOIN personne p ON p.id_personne = pc.id_personne
+             WHERE pc.id_personne = :id AND p.email_verified_at IS NOT NULL
              ORDER BY c.nom_classe'
         );
         $stmt->execute([':id' => $personneId]);

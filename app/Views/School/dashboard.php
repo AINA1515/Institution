@@ -5,6 +5,8 @@ require __DIR__ . '/../Auth/partials/auth_header.php';
 $user = $user ?? [];
 $accessRole = $accessRole ?? 'aucun';
 $stats = $stats ?? [];
+$lowStockBooks = (array) ($lowStockBooks ?? []);
+$lowStockThreshold = (int) ($lowStockThreshold ?? 5);
 $roles = array_map(static fn ($role): string => strtolower((string) $role), (array) ($user['roles'] ?? []));
 $isAdmin = in_array('admin', $roles, true);
 $isProf = in_array('prof', $roles, true);
@@ -26,6 +28,30 @@ $chartValues = json_encode(array_map('intval', array_values((array) $stats)), JS
                 <?= htmlspecialchars($roleLabels[$accessRole] ?? $accessRole, ENT_QUOTES, 'UTF-8') ?>
             </span>
         </div>
+
+        <?php if ($isAdmin && $lowStockBooks !== []): ?>
+            <div class="alert alert-warning shadow-sm" role="alert">
+                <h2 class="h5">Alerte de stock faible</h2>
+                <p class="mb-2">Les livres dont le stock est inférieur ou égal à <?= $lowStockThreshold ?> exemplaires :</p>
+                <ul class="mb-2">
+                    <?php foreach ($lowStockBooks as $book): ?>
+                        <li><strong><?= htmlspecialchars((string) $book['titre'], ENT_QUOTES, 'UTF-8') ?></strong> — <?= (int) $book['stock'] ?> exemplaire(s)</li>
+                    <?php endforeach; ?>
+                </ul>
+                <a class="btn btn-sm btn-dark" href="/livres">Gérer les livres</a>
+            </div>
+        <?php endif; ?>
+        <?php if ($isAdmin): ?>
+            <form method="get" action="/tableau-de-bord" class="card card-body shadow-sm mb-4">
+                <label class="form-label" for="stock_threshold">Seuil d’alerte de stock</label>
+                <div class="input-group">
+                    <input class="form-control" type="number" min="0" max="999999" id="stock_threshold" name="stock_threshold" value="<?= $lowStockThreshold ?>" required>
+                    <button class="btn btn-dark" type="submit">Appliquer</button>
+                </div>
+                <div class="form-text">Les livres ayant un stock inférieur ou égal à ce seuil seront signalés.</div>
+            </form>
+            <?php if ($lowStockBooks === []): ?><div class="alert alert-success">Aucun livre n’est sous le seuil de <?= $lowStockThreshold ?> exemplaires.</div><?php endif; ?>
+        <?php endif; ?>
 
         <div class="row g-3 mb-4">
             <?php foreach ((array) $stats as $label => $value): ?>

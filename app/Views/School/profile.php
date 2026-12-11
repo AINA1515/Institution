@@ -96,12 +96,13 @@ $backLabel = $isAdmin ? 'Retour aux utilisateurs' : ($isProf ? 'Retour aux élè
                     <p class="text-muted">Aucune réservation.</p>
                 <?php else: ?>
                     <div class="table-responsive mb-4"><table class="table table-sm align-middle">
-                        <thead><tr><th>N°</th><th>Date</th><th>Statut</th><th>Retrait avant le</th><th>Total</th><th></th></tr></thead>
+                        <thead><tr><th>N°</th><th>Date</th><th>Statut</th><th>Retrait avant le</th><th>Retirée/livrée le</th><th>Total</th><th></th></tr></thead>
                         <tbody><?php foreach ($reservations as $reservation): ?><tr>
                             <td>#<?= (int) $reservation['id_reservation'] ?></td>
                             <td><?= htmlspecialchars((string) $reservation['date_reservation'], ENT_QUOTES, 'UTF-8') ?></td>
                             <td><?= htmlspecialchars((string) $reservation['statut'], ENT_QUOTES, 'UTF-8') ?></td>
                             <td><?= htmlspecialchars((string) $reservation['date_limite_retrait'], ENT_QUOTES, 'UTF-8') ?></td>
+                            <td><?= htmlspecialchars((string) ($reservation['date_retrait'] ?? '—'), ENT_QUOTES, 'UTF-8') ?></td>
                             <td><?= number_format((float) $reservation['total'], 0, ',', ' ') ?> Ar</td>
                             <td><a class="btn btn-sm btn-outline-dark" href="/reservations/<?= (int) $reservation['id_reservation'] ?>/confirmation">Détails</a></td>
                         </tr><?php endforeach; ?></tbody>

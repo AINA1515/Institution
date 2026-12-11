@@ -225,22 +225,11 @@ Contexte du niveau 2 : vente de livres avec réservation seulement. Le client r�
 ## Étape 27 : Niveau 3, partie 2 — Alertes du tableau de bord
 
 - [x] Alerte de stock bas pour les livres avec seuil configurable
-- [ ] Alerte de commandes en retard
-- [ ] Alertes affichées avec un texte et une icône, pas uniquement avec une couleur
-- [ ] Lien de chaque alerte vers la liste correspondante déjà filtrée
+- [x] Alerte de commandes en retard
+- [x] Alertes affichées avec un texte et une icône, pas uniquement avec une couleur
+- [x] Lien de chaque alerte vers la liste correspondante déjà filtrée
 - [x] Calcul du stock faible réalisé par requête SQL côté base
 - [x] Seuil modifiable depuis le tableau de bord administrateur
-
-**Règle actuelle :** un livre est considéré en stock faible lorsque son stock est inférieur ou égal au seuil choisi. Le seuil par défaut est de 5 exemplaires.
-
-**Requête SQL actuelle :**
-
-```sql
-SELECT id_produit, titre, auteur, stock
-FROM produit
-WHERE stock <= :threshold
-ORDER BY stock ASC, titre ASC;
-```
 
 ## Étape 28 : Niveau 3, partie 2 — Préférences utilisateur
 

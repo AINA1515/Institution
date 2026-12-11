@@ -33,7 +33,7 @@ require __DIR__ . '/partials/breadcrumb.php';
                     <?php elseif ($status === 'confirmee'): ?>
                         <p class="mb-0">Votre stock est réservé jusqu’au <?= htmlspecialchars((string) $reservation['date_limite_retrait'], ENT_QUOTES, 'UTF-8') ?>.</p>
                     <?php elseif ($status === 'retiree'): ?>
-                        <p class="mb-0">Cette réservation a été marquée comme retirée.</p>
+                        <p class="mb-0">Cette réservation a été marquée comme retirée<?= !empty($reservation['date_retrait']) ? ' le ' . htmlspecialchars((string) $reservation['date_retrait'], ENT_QUOTES, 'UTF-8') : '' ?>.</p>
                     <?php elseif ($cancellationReason === 'expiration'): ?>
                         <p class="mb-0">Le délai de retrait a expiré ; les livres ont été remis en stock.</p>
                     <?php elseif ($cancellationReason === 'admin'): ?>

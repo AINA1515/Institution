@@ -15,7 +15,7 @@ final class ReservationModel
     /** @var array<string,list<string>> Transitions actuellement prises en charge. */
     private const ALLOWED_STATUS_TRANSITIONS = [
         'brouillon' => ['annulee'],
-        'confirmee' => ['annulee'],
+        'confirmee' => ['annulee', 'retiree'],
         'retiree' => [],
         'annulee' => [],
     ];
@@ -131,7 +131,7 @@ final class ReservationModel
     {
         $stmt = $this->db->query(
             'SELECT r.id_reservation, r.id_personne, r.statut, r.total,
-                    r.date_reservation, r.date_limite_retrait, r.motif_annulation,
+                    r.date_reservation, r.date_limite_retrait, r.date_retrait, r.motif_annulation,
                     p.nom, p.prenom, p.email,
                     (SELECT COUNT(*) FROM reservation_ligne rl
                      WHERE rl.id_reservation = r.id_reservation) AS nb_lignes
@@ -184,11 +184,37 @@ final class ReservationModel
         }
     }
 
+    /** Marque une réservation confirmée comme retirée/livrée au client. */
+    public function markAsRetired(int $id, int $managerId, ?string $dateRetrait = null): void
+    {
+        $this->db->beginTransaction();
+        try {
+            $stmt = $this->db->prepare('SELECT statut FROM reservation WHERE id_reservation = :id');
+            $stmt->execute([':id' => $id]);
+            $status = $stmt->fetchColumn();
+            $this->assertStatusTransitionAllowed($status, 'retiree');
+
+            $stmt = $this->db->prepare(
+                "UPDATE reservation SET statut = 'retiree', date_retrait = :date_retrait, updated_at = CURRENT_TIMESTAMP
+                 WHERE id_reservation = :id AND statut = 'confirmee'"
+            );
+            $stmt->execute([':id' => $id, ':date_retrait' => $dateRetrait ?: gmdate('Y-m-d H:i:s')]);
+            if ($stmt->rowCount() !== 1) {
+                throw new DomainException('Le statut de la réservation a changé. Actualisez la page.');
+            }
+            $this->recordStatusChange($id, 'confirmee', 'retiree', $managerId);
+            $this->db->commit();
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) $this->db->rollBack();
+            throw $e;
+        }
+    }
+
     private function assertStatusTransitionAllowed(mixed $oldStatus, string $newStatus): void
     {
         if ($oldStatus === false
             || !in_array($newStatus, self::ALLOWED_STATUS_TRANSITIONS[(string) $oldStatus] ?? [], true)) {
-            throw new DomainException('Seule une réservation en brouillon ou confirmée peut être annulée.');
+            throw new DomainException('Cette transition de statut n’est pas autorisée.');
         }
     }
 
@@ -248,7 +274,7 @@ final class ReservationModel
     {
         $stmt = $this->db->prepare(
             'SELECT r.id_reservation, r.id_personne, r.statut, r.total,
-                    r.date_reservation, r.date_limite_retrait, r.motif_annulation,
+                    r.date_reservation, r.date_limite_retrait, r.date_retrait, r.motif_annulation,
                     p.titre, p.auteur, rl.id_produit, rl.quantite, rl.prix_unitaire
              FROM reservation r
              LEFT JOIN reservation_ligne rl ON rl.id_reservation = r.id_reservation
@@ -269,6 +295,7 @@ final class ReservationModel
             'total' => (float) $rows[0]['total'],
             'date_reservation' => (string) $rows[0]['date_reservation'],
             'date_limite_retrait' => (string) $rows[0]['date_limite_retrait'],
+            'date_retrait' => $rows[0]['date_retrait'],
             'motif_annulation' => $rows[0]['motif_annulation'],
         ];
         $lines = [];
@@ -292,7 +319,7 @@ final class ReservationModel
     public function forPersonne(int $personId): array
     {
         $stmt = $this->db->prepare(
-            'SELECT r.id_reservation, r.statut, r.total, r.date_reservation, r.date_limite_retrait,
+            'SELECT r.id_reservation, r.statut, r.total, r.date_reservation, r.date_limite_retrait, r.date_retrait,
                     COUNT(rl.id_reservation_ligne) AS nb_lignes
              FROM reservation r
              LEFT JOIN reservation_ligne rl ON rl.id_reservation = r.id_reservation
@@ -302,6 +329,15 @@ final class ReservationModel
         );
         $stmt->execute([':personne' => $personId]);
 
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /** @return list<array<string,mixed>> */
+    public function overdue(): array
+    {
+        $stmt = $this->db->query("SELECT r.id_reservation, r.id_personne, r.date_limite_retrait, r.statut,
+            p.nom, p.prenom, p.email FROM reservation r INNER JOIN personne p ON p.id_personne=r.id_personne
+            WHERE r.statut = 'confirmee' AND r.date_limite_retrait < CURRENT_DATE ORDER BY r.date_limite_retrait ASC");
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 }

@@ -61,6 +61,38 @@ final class ReservationController extends Controller
         $this->app->redirect('/gestion/reservations');
     }
 
+    public function markAsRetired(string $id): void
+    {
+        $manager = $this->requireManager();
+        if ($manager === null) return;
+        $data = $this->app->request()->data->getData();
+        if (!FormSubmission::validate($data)) {
+            Flash::set('error', 'Formulaire invalide ou expiré.');
+            $this->app->redirect('/gestion/reservations');
+            return;
+        }
+        try {
+            $reservationId = (int) $id;
+            $dateRetrait = trim((string) ($data['date_retrait'] ?? ''));
+            if ($dateRetrait !== '') {
+                $dateRetrait = str_replace('T', ' ', $dateRetrait);
+                if (strtotime($dateRetrait) === false) throw new DomainException('La date de retrait est invalide.');
+            } else { $dateRetrait = null; }
+            $model = new ReservationModel($this->app->db());
+            $before = $model->findWithLines($reservationId);
+            $model->markAsRetired($reservationId, (int) $manager['id_personne'], $dateRetrait);
+            $reservation = (array) ($before['reservation'] ?? []);
+            $this->auditEvent($manager, 'update.status', 'reservation', $reservationId, [
+                'status_before' => 'confirmee', 'status_after' => 'retiree',
+                'id_client' => (int) ($reservation['id_personne'] ?? 0),
+                'total' => (float) ($reservation['total'] ?? 0),
+            ]);
+            Flash::set('success', 'Réservation marquée comme retirée/livrée.');
+        } catch (DomainException $e) { Flash::set('error', $e->getMessage());
+        } catch (Throwable $e) { Flash::set('error', 'La réservation n’a pas pu être finalisée.'); }
+        $this->app->redirect('/gestion/reservations');
+    }
+
     public function create(): void
     {
         $user = $this->requireUser();

@@ -45,11 +45,9 @@ $chartValues = json_encode(array_map('intval', array_values((array) $stats)), JS
         <?php if ($isAdmin && $overdueReservations !== []): ?>
             <div class="alert alert-danger shadow-sm" role="alert">
                 <h2 class="h5">Réservations en retard</h2>
-                <p class="mb-2">Ces réservations confirmées ont dépassé leur date limite de retrait :</p>
-                <ul class="mb-2">
-                    <?php foreach ($overdueReservations as $reservation): ?><li>Réservation #<?= (int) $reservation['id_reservation'] ?> — <?= htmlspecialchars((string) ($reservation['email'] ?? ''), ENT_QUOTES, 'UTF-8') ?> — limite : <?= htmlspecialchars((string) $reservation['date_limite_retrait'], ENT_QUOTES, 'UTF-8') ?></li><?php endforeach; ?>
-                </ul>
-                <a class="btn btn-sm btn-dark" href="/gestion/reservations?statut=retard">Voir les réservations</a>
+                <p class="mb-2">La date limite de retrait est dépassée pour :</p>
+                <ul class="mb-2"><?php foreach ($overdueReservations as $reservation): ?><li>Réservation #<?= (int) $reservation['id_reservation'] ?> — <?= htmlspecialchars((string) $reservation['email'], ENT_QUOTES, 'UTF-8') ?> — limite : <?= htmlspecialchars((string) $reservation['date_limite_retrait'], ENT_QUOTES, 'UTF-8') ?></li><?php endforeach; ?></ul>
+                <a class="btn btn-sm btn-dark" href="/gestion/reservations">Voir les réservations</a>
             </div>
         <?php endif; ?>
         <?php if ($isAdmin): ?>

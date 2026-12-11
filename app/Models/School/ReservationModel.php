@@ -184,7 +184,6 @@ final class ReservationModel
         }
     }
 
-    /** Marque une réservation confirmée comme retirée/livrée au client. */
     public function markAsRetired(int $id, int $managerId, ?string $dateRetrait = null): void
     {
         $this->db->beginTransaction();
@@ -193,21 +192,12 @@ final class ReservationModel
             $stmt->execute([':id' => $id]);
             $status = $stmt->fetchColumn();
             $this->assertStatusTransitionAllowed($status, 'retiree');
-
-            $stmt = $this->db->prepare(
-                "UPDATE reservation SET statut = 'retiree', date_retrait = :date_retrait, updated_at = CURRENT_TIMESTAMP
-                 WHERE id_reservation = :id AND statut = 'confirmee'"
-            );
+            $stmt = $this->db->prepare("UPDATE reservation SET statut = 'retiree', date_retrait = :date_retrait, updated_at = CURRENT_TIMESTAMP WHERE id_reservation = :id AND statut = 'confirmee'");
             $stmt->execute([':id' => $id, ':date_retrait' => $dateRetrait ?: gmdate('Y-m-d H:i:s')]);
-            if ($stmt->rowCount() !== 1) {
-                throw new DomainException('Le statut de la réservation a changé. Actualisez la page.');
-            }
+            if ($stmt->rowCount() !== 1) throw new DomainException('Le statut de la réservation a changé. Actualisez la page.');
             $this->recordStatusChange($id, 'confirmee', 'retiree', $managerId);
             $this->db->commit();
-        } catch (Throwable $e) {
-            if ($this->db->inTransaction()) $this->db->rollBack();
-            throw $e;
-        }
+        } catch (Throwable $e) { if ($this->db->inTransaction()) $this->db->rollBack(); throw $e; }
     }
 
     private function assertStatusTransitionAllowed(mixed $oldStatus, string $newStatus): void
@@ -335,9 +325,7 @@ final class ReservationModel
     /** @return list<array<string,mixed>> */
     public function overdue(): array
     {
-        $stmt = $this->db->query("SELECT r.id_reservation, r.id_personne, r.date_limite_retrait, r.statut,
-            p.nom, p.prenom, p.email FROM reservation r INNER JOIN personne p ON p.id_personne=r.id_personne
-            WHERE r.statut = 'confirmee' AND r.date_limite_retrait < CURRENT_DATE ORDER BY r.date_limite_retrait ASC");
+        $stmt = $this->db->query("SELECT r.id_reservation, r.id_personne, r.date_limite_retrait, r.statut, p.nom, p.prenom, p.email FROM reservation r INNER JOIN personne p ON p.id_personne = r.id_personne WHERE r.statut = 'confirmee' AND r.date_limite_retrait < CURRENT_DATE ORDER BY r.date_limite_retrait ASC");
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 }

@@ -66,27 +66,16 @@ final class ReservationController extends Controller
         $manager = $this->requireManager();
         if ($manager === null) return;
         $data = $this->app->request()->data->getData();
-        if (!FormSubmission::validate($data)) {
-            Flash::set('error', 'Formulaire invalide ou expiré.');
-            $this->app->redirect('/gestion/reservations');
-            return;
-        }
+        if (!FormSubmission::validate($data)) { Flash::set('error', 'Formulaire invalide ou expiré.'); $this->app->redirect('/gestion/reservations'); return; }
         try {
-            $reservationId = (int) $id;
-            $dateRetrait = trim((string) ($data['date_retrait'] ?? ''));
-            if ($dateRetrait !== '') {
-                $dateRetrait = str_replace('T', ' ', $dateRetrait);
-                if (strtotime($dateRetrait) === false) throw new DomainException('La date de retrait est invalide.');
-            } else { $dateRetrait = null; }
+            $date = trim((string) ($data['date_retrait'] ?? ''));
+            $date = $date === '' ? null : str_replace('T', ' ', $date);
+            if ($date !== null && strtotime($date) === false) throw new DomainException('La date de retrait est invalide.');
             $model = new ReservationModel($this->app->db());
-            $before = $model->findWithLines($reservationId);
-            $model->markAsRetired($reservationId, (int) $manager['id_personne'], $dateRetrait);
+            $before = $model->findWithLines((int) $id);
+            $model->markAsRetired((int) $id, (int) $manager['id_personne'], $date);
             $reservation = (array) ($before['reservation'] ?? []);
-            $this->auditEvent($manager, 'update.status', 'reservation', $reservationId, [
-                'status_before' => 'confirmee', 'status_after' => 'retiree',
-                'id_client' => (int) ($reservation['id_personne'] ?? 0),
-                'total' => (float) ($reservation['total'] ?? 0),
-            ]);
+            $this->auditEvent($manager, 'update.status', 'reservation', (int) $id, ['status_before' => 'confirmee', 'status_after' => 'retiree', 'id_client' => (int) ($reservation['id_personne'] ?? 0)]);
             Flash::set('success', 'Réservation marquée comme retirée/livrée.');
         } catch (DomainException $e) { Flash::set('error', $e->getMessage());
         } catch (Throwable $e) { Flash::set('error', 'La réservation n’a pas pu être finalisée.'); }

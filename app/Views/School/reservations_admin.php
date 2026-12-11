@@ -63,11 +63,11 @@ $statusLabels = [
                             <?php endif; ?>
                         </td>
                         <td class="text-end">
-                            <?php if ($canRetire): ?>
+                            <?php if ($reservation['statut'] === 'confirmee'): ?>
                                 <form method="post" action="/gestion/reservations/<?= $reservationId ?>/retirer" class="d-inline js-retire-reservation" data-number="<?= $reservationId ?>">
                                     <?= $csrfField ?><?= \app\Utils\FormSubmission::field() ?>
-                                    <input class="form-control form-control-sm d-inline-block" style="width: 180px" type="datetime-local" name="date_retrait" title="Date de retrait/livraison (facultative : maintenant par défaut)">
-                                    <button type="submit" class="btn btn-sm btn-outline-success">Retirée / livrée</button>
+                                    <input class="form-control form-control-sm d-inline-block" style="width: 175px" type="datetime-local" name="date_retrait" title="Facultatif : maintenant par défaut">
+                                    <button type="submit" class="btn btn-sm btn-outline-success">Retirée/livrée</button>
                                 </form>
                             <?php endif; ?>
                             <?php if ($canCancel): ?>

@@ -3,7 +3,7 @@ vendor/
 # Journaux locaux (peuvent contenir des liens de vérification / réinitialisation)
 app/log/*.log
 app/log/*.html
-
+db/ecole.db
 # Secrets éventuels
 .env
 .env.local

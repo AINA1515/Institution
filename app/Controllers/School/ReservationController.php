@@ -42,7 +42,7 @@ final class ReservationController extends Controller
             $reservationId = (int) $id;
             $model = new ReservationModel($this->app->db());
             $before = $model->findWithLines($reservationId);
-            $model->cancelByManager($reservationId);
+            $model->cancelByManager($reservationId, (int) $manager['id_personne']);
             $reservation = (array) ($before['reservation'] ?? []);
             $this->auditEvent($manager, 'delete.logical', 'reservation', $reservationId, [
                 'deletion_type' => 'logique',

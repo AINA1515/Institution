@@ -89,6 +89,8 @@ final class ReservationModel
             $reservation->execute([':personne' => $personId, ':date_limite' => $dateLimite]);
             $reservationId = (int) $this->db->lastInsertId();
 
+            $this->recordStatusChange($reservationId, null, 'confirmee', $personId);
+
             $insertLine = $this->db->prepare(
                 'INSERT INTO reservation_ligne (id_reservation, id_produit, quantite, prix_unitaire)
                  VALUES (:reservation, :product, :quantity, :unit_price)'
@@ -140,7 +142,7 @@ final class ReservationModel
     }
 
     /** Annule une réservation active et rend le stock si elle était confirmée. */
-    public function cancelByManager(int $id): void
+    public function cancelByManager(int $id, int $managerId): void
     {
         $this->db->beginTransaction();
 
@@ -166,6 +168,7 @@ final class ReservationModel
                 $this->restoreStock($id);
             }
 
+            $this->recordStatusChange($id, (string) $status, 'annulee', $managerId);
             $this->db->commit();
         } catch (Throwable $e) {
             if ($this->db->inTransaction()) {
@@ -173,6 +176,21 @@ final class ReservationModel
             }
             throw $e;
         }
+    }
+
+    private function recordStatusChange(int $reservationId, ?string $oldStatus, string $newStatus, int $actorId): void
+    {
+        $stmt = $this->db->prepare(
+            'INSERT INTO historique_statut_commande
+                (id_reservation, ancien_statut, nouveau_statut, id_utilisateur)
+             VALUES (:reservation, :old_status, :new_status, :actor)'
+        );
+        $stmt->execute([
+            ':reservation' => $reservationId,
+            ':old_status' => $oldStatus,
+            ':new_status' => $newStatus,
+            ':actor' => $actorId,
+        ]);
     }
 
     private function restoreStock(int $reservationId): void

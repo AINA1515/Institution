@@ -28,6 +28,19 @@ const OFFLINE_RESPONSE = `<!doctype html>
                 if (target.origin === window.location.origin) {
                     const link = document.getElementById('saved-form-link');
                     link.href = target.href;
+                    link.addEventListener('click', (event) => {
+                        let cameFromLocalPage = false;
+                        try {
+                            cameFromLocalPage = document.referrer !== ''
+                                && new URL(document.referrer).origin === window.location.origin;
+                        } catch (_) {
+                            cameFromLocalPage = false;
+                        }
+                        if (cameFromLocalPage && window.history.length > 1) {
+                            event.preventDefault();
+                            window.history.back();
+                        }
+                    });
                     link.hidden = false;
                     document.getElementById('saved-form-message').hidden = false;
                 }

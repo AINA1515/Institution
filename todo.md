@@ -246,8 +246,8 @@ Contexte du niveau 2 : vente de livres avec réservation seulement. Le client r�
 - [x] Données du formulaire conservées après l'échec
 - [x] Bouton pour réessayer
 - [x] Détection de l'état en ligne ou hors ligne
-- [ ] Aucun doublon créé lors d'une nouvelle tentative
-- [ ] Test réalisé avec une coupure réseau simulée
+- [x] Aucun doublon créé lors d'une nouvelle tentative
+- [x] Test réalisé avec une coupure réseau simulée
 
 ## Étape 30 : Niveau 3, partie 2 — Contrôle qualité final
 

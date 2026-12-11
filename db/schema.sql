@@ -31,6 +31,7 @@ CREATE TABLE personne (
     locked_until TEXT,
     session_version INTEGER NOT NULL DEFAULT 0,
     last_login_at TEXT,
+    deleted_at TEXT,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -92,7 +93,8 @@ CREATE TABLE matiere (
     code TEXT NOT NULL UNIQUE,
     nom TEXT NOT NULL,
     coefficient REAL NOT NULL DEFAULT 1,
-    volume_horaire INTEGER NOT NULL DEFAULT 0
+    volume_horaire INTEGER NOT NULL DEFAULT 0,
+    deleted_at TEXT
 );
 CREATE TABLE classe (
     id_classe INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -101,6 +103,7 @@ CREATE TABLE classe (
     annee_scolaire TEXT NOT NULL,
     id_direction INTEGER,
     id_prof_principal INTEGER,
+    deleted_at TEXT,
     UNIQUE (nom_classe, annee_scolaire),
     FOREIGN KEY (id_direction) REFERENCES personne(id_personne) ON DELETE
     SET NULL ON UPDATE CASCADE,
@@ -154,6 +157,7 @@ CREATE TABLE emploidutemps (
     heure_fin TEXT NOT NULL,
     salle TEXT,
     annee_scolaire TEXT NOT NULL,
+    deleted_at TEXT,
     CHECK (heure_fin > heure_debut),
     UNIQUE (id_classe, jour, heure_debut, annee_scolaire),
     UNIQUE (id_prof, jour, heure_debut, annee_scolaire),
@@ -173,6 +177,7 @@ CREATE TABLE note (
         type_eval IN ('Devoir', 'Examen', 'Controle', 'Projet')
     ),
     date_eval TEXT NOT NULL,
+    deleted_at TEXT,
     FOREIGN KEY (id_personne) REFERENCES personne(id_personne) ON DELETE CASCADE ON UPDATE CASCADE,
     FOREIGN KEY (id_matiere) REFERENCES matiere(id_matiere) ON DELETE CASCADE ON UPDATE CASCADE
 );
@@ -233,7 +238,8 @@ CREATE TABLE categorie (
                 nom          TEXT NOT NULL COLLATE NOCASE UNIQUE,
                 description  TEXT,
                 created_at   TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                updated_at   TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                updated_at   TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                deleted_at   TEXT
             );
 CREATE TABLE produit (
                 id_produit        INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -248,11 +254,19 @@ CREATE TABLE produit (
                 stock             INTEGER NOT NULL DEFAULT 0 CHECK (stock >= 0),
                 created_at        TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 updated_at        TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                deleted_at        TEXT,
                 FOREIGN KEY (id_categorie) REFERENCES categorie(id_categorie)
                     ON DELETE RESTRICT ON UPDATE CASCADE
             );
 CREATE INDEX idx_produit_categorie ON produit(id_categorie);
 CREATE INDEX idx_produit_titre ON produit(titre);
+CREATE INDEX idx_personne_deleted_at ON personne(deleted_at);
+CREATE INDEX idx_classe_deleted_at ON classe(deleted_at);
+CREATE INDEX idx_matiere_deleted_at ON matiere(deleted_at);
+CREATE INDEX idx_note_deleted_at ON note(deleted_at);
+CREATE INDEX idx_emploidutemps_deleted_at ON emploidutemps(deleted_at);
+CREATE INDEX idx_categorie_deleted_at ON categorie(deleted_at);
+CREATE INDEX idx_produit_deleted_at ON produit(deleted_at);
 CREATE TABLE reservation (
     id_reservation INTEGER PRIMARY KEY AUTOINCREMENT,
     id_personne INTEGER NOT NULL,

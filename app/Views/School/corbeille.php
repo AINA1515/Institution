@@ -1,0 +1,39 @@
+<?php
+$title = 'Corbeille';
+require __DIR__ . '/../Auth/partials/auth_header.php';
+$pagination = (array) ($pagination ?? []);
+$items = (array) ($pagination['items'] ?? []);
+?>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="h4 mb-1">Corbeille</h1>
+        <p class="text-muted mb-0"><?= (int) ($pagination['total'] ?? 0) ?> élément(s) placé(s) dans la corbeille</p>
+    </div>
+    <a class="btn btn-outline-secondary btn-sm" href="/tableau-de-bord">Retour au tableau de bord</a>
+</div>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr><th>Type</th><th>Élément</th><th>Supprimé le</th></tr>
+            </thead>
+            <tbody>
+                <?php if ($items === []): ?>
+                    <tr><td colspan="3" class="text-center text-muted py-4">La corbeille est vide.</td></tr>
+                <?php endif; ?>
+                <?php foreach ($items as $item): ?>
+                    <tr>
+                        <td><?= htmlspecialchars((string) $item['entity_type'], ENT_QUOTES, 'UTF-8') ?></td>
+                        <td>#<?= (int) $item['entity_id'] ?> · <?= htmlspecialchars((string) $item['label'], ENT_QUOTES, 'UTF-8') ?></td>
+                        <td class="text-nowrap"><?= htmlspecialchars((string) $item['deleted_at'], ENT_QUOTES, 'UTF-8') ?></td>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<?php require __DIR__ . '/partials/pagination.php'; ?>
+<?php require __DIR__ . '/../Auth/partials/auth_footer.php'; ?>

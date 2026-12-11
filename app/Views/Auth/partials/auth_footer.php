@@ -14,8 +14,15 @@
             toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
         });
     });
+    document.getElementById('notification-toggle')?.addEventListener('click', (event) => {
+        event.stopPropagation();
+        const menu = document.querySelector('.notification-menu');
+        const open = menu.classList.toggle('open');
+        event.currentTarget.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
     document.addEventListener('click', (event) => {
         if (!event.target.closest('.nav-menu-group')) document.querySelectorAll('.nav-menu-group.open').forEach((group) => group.classList.remove('open'));
+        if (!event.target.closest('.notification-menu')) document.querySelector('.notification-menu')?.classList.remove('open');
     });
 
     document.querySelectorAll('.flash-message').forEach((message) => {

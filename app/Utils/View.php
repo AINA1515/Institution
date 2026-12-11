@@ -17,12 +17,20 @@ final class View
         $data['flash'] = Flash::pullAll();
         $data['csrfField'] = Csrf::field();
         $data['currentUser'] = null;
+        $data['uiLanguage'] = 'fr';
+        $data['notifications'] = [];
         $data['cspNonce'] = (string) $app->get('csp_nonce');
 
         try {
             $auth = $app->auth();
             if (is_object($auth) && method_exists($auth, 'user')) {
                 $data['currentUser'] = $auth->user();
+                if ($data['currentUser'] !== null) {
+                    $data['uiLanguage'] = (new \app\Models\School\PreferenceModel($app->db()))
+                        ->forPersonne((int) $data['currentUser']['id_personne'])['langue'];
+                    $data['notifications'] = (new \app\Models\School\NotificationModel($app->db()))
+                        ->unreadFor((int) $data['currentUser']['id_personne']);
+                }
             }
         } catch (\Throwable $e) {
             // Si l'authentification échoue, on affiche simplement la page en anonyme.

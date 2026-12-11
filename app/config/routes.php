@@ -12,6 +12,7 @@ use app\Controllers\School\MatiereController;
 use app\Controllers\School\NoteController;
 use app\Controllers\School\ProfileController;
 use app\Controllers\School\PreferenceController;
+use app\Controllers\School\NotificationController;
 use app\Controllers\School\StudentController;
 use app\Controllers\School\UserController;
 use app\Controllers\School\CategorieController;
@@ -122,6 +123,9 @@ $router->group('', function (Router $router) use ($app) {
     $router->post('/preferences', function () use ($app) {
         (new PreferenceController($app))->update();
     });
+    $router->post('/notifications/@id/lire', function ($id) use ($app) { (new NotificationController($app))->read($id); });
+    $router->post('/notifications/@id/supprimer', function ($id) use ($app) { (new NotificationController($app))->delete($id); });
+    $router->post('/notifications/supprimer-tout', function () use ($app) { (new NotificationController($app))->deleteAll(); });
 
     $router->get('/utilisateurs', function () use ($app) {
         (new UserController($app))->index();

@@ -6,6 +6,7 @@ namespace app\Controllers\School;
 
 use app\Models\School\ProduitModel;
 use app\Models\School\ReservationModel;
+use app\Models\School\NotificationModel;
 use app\Utils\FormSubmission;
 use app\Utils\Flash;
 use DomainException;
@@ -75,6 +76,9 @@ final class ReservationController extends Controller
             $before = $model->findWithLines((int) $id);
             $model->markAsRetired((int) $id, (int) $manager['id_personne'], $date);
             $reservation = (array) ($before['reservation'] ?? []);
+            if ((int) ($reservation['id_personne'] ?? 0) > 0) {
+                (new NotificationModel($this->app->db()))->notify((int) $reservation['id_personne'], 'Votre commande #' . (int) $id . ' est prête/livrée.', '/reservations/' . (int) $id . '/confirmation');
+            }
             $this->auditEvent($manager, 'update.status', 'reservation', (int) $id, ['status_before' => 'confirmee', 'status_after' => 'retiree', 'id_client' => (int) ($reservation['id_personne'] ?? 0)]);
             Flash::set('success', 'Réservation marquée comme retirée/livrée.');
         } catch (DomainException $e) { Flash::set('error', $e->getMessage());
@@ -165,6 +169,10 @@ final class ReservationController extends Controller
                 (int) $user['id_personne'],
                 $quantities
             );
+            $notifications = new NotificationModel($this->app->db());
+            foreach ($notifications->adminIds() as $adminId) {
+                $notifications->notify($adminId, 'Nouvelle commande de livre reçue (#' . $reservationId . ').', '/gestion/reservations');
+            }
             $this->app->redirect('/reservations/' . $reservationId . '/confirmation');
         } catch (DomainException $e) {
             $this->renderForm((new ProduitModel($this->app->db()))->all(), $rawQuantities, [$e->getMessage()]);

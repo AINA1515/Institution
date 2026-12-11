@@ -26,6 +26,7 @@ CREATE TABLE personne (
     date_embauche TEXT,
     date_inscription TEXT,
     email_verified_at TEXT,
+    pending_email TEXT COLLATE NOCASE,
     failed_login_attempts INTEGER NOT NULL DEFAULT 0,
     locked_until TEXT,
     session_version INTEGER NOT NULL DEFAULT 0,
@@ -34,6 +35,44 @@ CREATE TABLE personne (
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX idx_personne_email ON personne(email);
+CREATE UNIQUE INDEX idx_personne_pending_email ON personne(pending_email) WHERE pending_email IS NOT NULL;
+CREATE TRIGGER prevent_email_matching_pending_insert
+BEFORE INSERT ON personne
+WHEN EXISTS (
+    SELECT 1 FROM personne p
+    WHERE p.pending_email = NEW.email COLLATE NOCASE
+)
+BEGIN
+    SELECT RAISE(ABORT, 'email_reserved_for_confirmation');
+END;
+CREATE TRIGGER prevent_email_matching_pending_update
+BEFORE UPDATE OF email ON personne
+WHEN EXISTS (
+    SELECT 1 FROM personne p
+    WHERE p.pending_email = NEW.email COLLATE NOCASE
+      AND p.id_personne <> NEW.id_personne
+)
+BEGIN
+    SELECT RAISE(ABORT, 'email_reserved_for_confirmation');
+END;
+CREATE TRIGGER validate_pending_email
+BEFORE UPDATE OF pending_email ON personne
+WHEN NEW.pending_email IS NOT NULL AND (
+    NEW.pending_email = NEW.email COLLATE NOCASE
+    OR EXISTS (
+        SELECT 1 FROM personne p
+        WHERE p.email = NEW.pending_email COLLATE NOCASE
+          AND p.id_personne <> NEW.id_personne
+    )
+    OR EXISTS (
+        SELECT 1 FROM personne p
+        WHERE p.pending_email = NEW.pending_email COLLATE NOCASE
+          AND p.id_personne <> NEW.id_personne
+    )
+)
+BEGIN
+    SELECT RAISE(ABORT, 'email_unavailable');
+END;
 CREATE TABLE role (
     id_role INTEGER PRIMARY KEY AUTOINCREMENT,
     code TEXT NOT NULL COLLATE NOCASE UNIQUE,
@@ -278,3 +317,18 @@ BEGIN
     ), updated_at = CURRENT_TIMESTAMP
     WHERE id_reservation = OLD.id_reservation;
 END;
+CREATE TABLE audit_log (
+    id_audit_log INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_personne INTEGER,
+    action TEXT NOT NULL,
+    entity_type TEXT,
+    entity_id TEXT,
+    details TEXT,
+    ip_address TEXT,
+    user_agent TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_personne) REFERENCES personne(id_personne) ON DELETE SET NULL ON UPDATE CASCADE
+);
+CREATE INDEX idx_audit_log_personne_created ON audit_log(id_personne, created_at);
+CREATE INDEX idx_audit_log_entity ON audit_log(entity_type, entity_id, created_at);
+CREATE INDEX idx_audit_log_action_created ON audit_log(action, created_at);

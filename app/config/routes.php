@@ -11,6 +11,7 @@ use app\Controllers\School\EmploiDuTempsController;
 use app\Controllers\School\MatiereController;
 use app\Controllers\School\NoteController;
 use app\Controllers\School\ProfileController;
+use app\Controllers\School\PreferenceController;
 use app\Controllers\School\StudentController;
 use app\Controllers\School\UserController;
 use app\Controllers\School\CategorieController;
@@ -113,6 +114,13 @@ $router->group('', function (Router $router) use ($app) {
 
     $router->get('/profil', function () use ($app) {
         (new ProfileController($app))->showOwn();
+    });
+
+    $router->get('/preferences', function () use ($app) {
+        (new PreferenceController($app))->edit();
+    });
+    $router->post('/preferences', function () use ($app) {
+        (new PreferenceController($app))->update();
     });
 
     $router->get('/utilisateurs', function () use ($app) {

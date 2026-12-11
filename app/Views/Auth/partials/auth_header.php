@@ -50,6 +50,7 @@ $navClass = static function (string $prefix) use ($currentPath): string {
                             <button class="nav-link nav-menu-toggle" type="button" aria-expanded="false">Mon espace <span>▾</span></button>
                             <div class="nav-menu-panel">
                                 <a href="/profil">Mon profil</a>
+                                <a href="/preferences">Préférences</a>
                                 <a href="/profil#reservations">Mes réservations</a>
                                 <a href="/notes">Mes notes</a>
                                 <a href="/emploi-du-temps">Mon emploi du temps</a>

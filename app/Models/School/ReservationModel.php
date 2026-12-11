@@ -45,11 +45,11 @@ final class ReservationModel
         try {
             $products = [];
             $select = $this->db->prepare(
-                'SELECT id_produit, titre, prix, stock FROM produit WHERE id_produit = :id'
+                'SELECT id_produit, titre, prix, stock FROM produit WHERE id_produit = :id AND deleted_at IS NULL'
             );
             $reduceStock = $this->db->prepare(
                 'UPDATE produit SET stock = stock - :quantity, updated_at = CURRENT_TIMESTAMP
-                 WHERE id_produit = :id AND stock >= :available_quantity'
+                 WHERE id_produit = :id AND deleted_at IS NULL AND stock >= :available_quantity'
             );
             foreach ($quantities as $productId => $quantity) {
                 if ($productId <= 0 || $quantity <= 0) {

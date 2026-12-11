@@ -78,6 +78,34 @@ final class CorbeilleModel
         return $stmt->rowCount() === 1;
     }
 
+    /** @return array{entity_type:string,entity_id:int,label:string,deleted_at:string}|null */
+    public function findInTrash(string $entityType, int $entityId): ?array
+    {
+        if ($entityId <= 0 || !isset(self::ENTITIES[$entityType])) {
+            throw new DomainException('Cet élément ne peut pas être traité depuis la corbeille.');
+        }
+
+        [$table, $idColumn] = self::ENTITIES[$entityType];
+        $labelExpression = match ($entityType) {
+            'personne' => "COALESCE(NULLIF(TRIM(COALESCE(prenom, '') || ' ' || COALESCE(nom, '')), ''), email)",
+            'classe' => "nom_classe || ' (' || annee_scolaire || ')'",
+            'matiere' => "code || ' — ' || nom",
+            'note' => "type_eval || ' — ' || CAST(valeur AS TEXT) || '/20'",
+            'emploi_du_temps' => "jour || ' ' || heure_debut || '–' || heure_fin",
+            'categorie' => 'nom',
+            'produit' => "titre || ' — ' || auteur",
+        };
+        $stmt = $this->db->prepare(
+            'SELECT :type AS entity_type, ' . $idColumn . ' AS entity_id, '
+            . $labelExpression . ' AS label, deleted_at FROM ' . $table
+            . ' WHERE ' . $idColumn . ' = :id AND deleted_at IS NOT NULL'
+        );
+        $stmt->execute([':type' => $entityType, ':id' => $entityId]);
+        $item = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return $item !== false ? $item : null;
+    }
+
     public function deletePermanently(string $entityType, int $entityId): bool
     {
         if ($entityId <= 0 || !isset(self::ENTITIES[$entityType])) {

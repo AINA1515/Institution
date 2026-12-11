@@ -48,14 +48,31 @@ final class CorbeilleController extends Controller
             return;
         }
 
+        $db = $this->app->db();
         try {
-            $restored = (new CorbeilleModel($this->app->db()))->restore($type, (int) $id);
+            $db->beginTransaction();
+            $model = new CorbeilleModel($db);
+            $item = $model->findInTrash($type, (int) $id);
+            $restored = $model->restore($type, (int) $id);
+            if ($restored && $item !== null) {
+                $this->auditEvent($user, 'restore', $type, (int) $id, [
+                    'label' => (string) $item['label'],
+                    'deleted_at' => (string) $item['deleted_at'],
+                ]);
+            }
+            $db->commit();
             Flash::set($restored ? 'success' : 'error', $restored
                 ? 'Élément restauré.'
                 : 'Cet élément n’est plus dans la corbeille.');
         } catch (DomainException $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
             Flash::set('error', $e->getMessage());
         } catch (Throwable $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
             Flash::set('error', 'Impossible de restaurer cet élément.');
         }
 
@@ -80,16 +97,37 @@ final class CorbeilleController extends Controller
             return;
         }
 
+        $db = $this->app->db();
         try {
-            $deleted = (new CorbeilleModel($this->app->db()))->deletePermanently($type, (int) $id);
+            $db->beginTransaction();
+            $model = new CorbeilleModel($db);
+            $item = $model->findInTrash($type, (int) $id);
+            $deleted = $model->deletePermanently($type, (int) $id);
+            if ($deleted && $item !== null) {
+                $this->auditEvent($user, 'delete.definitive', $type, (int) $id, [
+                    'deletion_type' => 'definitive',
+                    'label' => (string) $item['label'],
+                    'deleted_at' => (string) $item['deleted_at'],
+                ]);
+            }
+            $db->commit();
             Flash::set($deleted ? 'success' : 'error', $deleted
                 ? 'Élément supprimé définitivement.'
                 : 'Cet élément n’est plus dans la corbeille.');
         } catch (DomainException $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
             Flash::set('error', $e->getMessage());
         } catch (PDOException $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
             Flash::set('error', 'Impossible de supprimer définitivement cet élément : des données liées le référencent encore.');
         } catch (Throwable $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
             Flash::set('error', 'Impossible de supprimer définitivement cet élément.');
         }
 

@@ -64,7 +64,7 @@
 - Envoi réel d'e-mail ou envoi simulé (fichier de log, outil de test) : envoi simule,le fichier log se trouve dans /app/log/mail.log
 
 **Explication en 3 lignes : pourquoi le jeton doit expirer et ne servir qu'une fois :**
-Pour la 
+Pour la performance du site et non surcharge du site on doit faire expirer le jeton et on doit l utiliser qu'une seule fois pour que aucun autre personne malveillant n'arrive a changer le mot de passe d un autre utilisateur s'il arrive a s'approprier de se jeton 
 
 ---
 
@@ -80,8 +80,7 @@ Pour la
 | Ancienne adresse conservée jusqu'à la confirmation | [ ] | … | … |
 
 **Règle retenue pour l'accès avant vérification (fonctions bloquées ou non) et justification :**
-
-…
+Quand un user creer un compte avec email non verifier ,il peut entrer dans le site mais sans rien y faire en gros,il doit verifier son email pour pouvoir entrer dans une classe et commander des livres par exemples
 
 ---
 

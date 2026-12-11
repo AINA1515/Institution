@@ -4,6 +4,19 @@
 <script src="/assets/js/bootstrap.min.js" nonce="<?= htmlspecialchars($cspNonce, ENT_QUOTES, 'UTF-8') ?>"></script>
 <script src="/assets/js/password-toggle.js" nonce="<?= htmlspecialchars($cspNonce, ENT_QUOTES, 'UTF-8') ?>"></script>
 <script nonce="<?= htmlspecialchars($cspNonce, ENT_QUOTES, 'UTF-8') ?>">
+    document.querySelectorAll('.nav-menu-toggle').forEach((toggle) => {
+        toggle.addEventListener('click', () => {
+            const group = toggle.closest('.nav-menu-group');
+            document.querySelectorAll('.nav-menu-group.open').forEach((other) => {
+                if (other !== group) { other.classList.remove('open'); other.querySelector('.nav-menu-toggle')?.setAttribute('aria-expanded', 'false'); }
+            });
+            const open = group.classList.toggle('open');
+            toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+    });
+    document.addEventListener('click', (event) => {
+        if (!event.target.closest('.nav-menu-group')) document.querySelectorAll('.nav-menu-group.open').forEach((group) => group.classList.remove('open'));
+    });
 
     document.querySelectorAll('.flash-message').forEach((message) => {
         window.setTimeout(() => {

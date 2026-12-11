@@ -36,9 +36,18 @@ body {
     background: rgba(255, 255, 255, 0.12);
 }
 
+.nav-menu-group { position: relative; }
+.nav-menu-toggle { border: 0; background: transparent; color: rgba(255,255,255,.75); cursor: pointer; }
+.nav-menu-toggle span { font-size: .7rem; }
+.nav-menu-panel { display: none; position: absolute; z-index: 1000; top: 100%; left: 0; min-width: 190px; padding: .4rem; background: #343a40; border-radius: .35rem; box-shadow: 0 .4rem 1rem rgba(0,0,0,.25); }
+.nav-menu-group.open .nav-menu-panel { display: flex; flex-direction: column; }
+.nav-menu-panel a { color: rgba(255,255,255,.85); padding: .45rem .65rem; border-radius: .25rem; font-size: .88rem; white-space: nowrap; }
+.nav-menu-panel a:hover { color: #fff; background: rgba(255,255,255,.12); text-decoration: none; }
+
 @media (max-width: 1199px) {
     .navbar .navbar-nav { gap: 0; }
     .navbar .nav-link { padding-left: 0.7rem; padding-right: 0.7rem; }
+    .nav-menu-panel { position: static; box-shadow: none; margin-left: .5rem; }
 }
 
 code {

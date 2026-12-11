@@ -1,9 +1,33 @@
 <?php $cspNonce = $cspNonce ?? ''; ?>
 </main>
 
+<div id="connection-status" class="alert alert-warning position-fixed bottom-0 start-50 translate-middle-x mb-3 shadow" role="status" aria-live="polite" hidden></div>
 <script src="/assets/js/bootstrap.min.js" nonce="<?= htmlspecialchars($cspNonce, ENT_QUOTES, 'UTF-8') ?>"></script>
 <script src="/assets/js/password-toggle.js" nonce="<?= htmlspecialchars($cspNonce, ENT_QUOTES, 'UTF-8') ?>"></script>
 <script nonce="<?= htmlspecialchars($cspNonce, ENT_QUOTES, 'UTF-8') ?>">
+    const connectionStatus = document.getElementById('connection-status');
+    let onlineStatusTimeout;
+    const updateConnectionStatus = (online) => {
+        if (!connectionStatus) return;
+        window.clearTimeout(onlineStatusTimeout);
+
+        if (online) {
+            connectionStatus.className = 'alert alert-success position-fixed bottom-0 start-50 translate-middle-x mb-3 shadow';
+            connectionStatus.textContent = 'Connexion rétablie.';
+            connectionStatus.hidden = false;
+            onlineStatusTimeout = window.setTimeout(() => { connectionStatus.hidden = true; }, 4000);
+            return;
+        }
+
+        connectionStatus.className = 'alert alert-warning position-fixed bottom-0 start-50 translate-middle-x mb-3 shadow';
+        connectionStatus.textContent = 'Vous êtes hors ligne. Certaines actions peuvent échouer.';
+        connectionStatus.hidden = false;
+    };
+
+    if (!navigator.onLine) updateConnectionStatus(false);
+    window.addEventListener('offline', () => updateConnectionStatus(false));
+    window.addEventListener('online', () => updateConnectionStatus(true));
+
     const offlineFormStateKey = 'ecole-offline-form-state';
     const currentFormPage = () => window.location.pathname + window.location.search + window.location.hash;
     const formActionPath = (form) => {

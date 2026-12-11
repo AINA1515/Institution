@@ -195,11 +195,86 @@ final class CorbeilleModel
         }
 
         [$table, $idColumn] = self::ENTITIES[$entityType];
+        $exists = $this->db->prepare(
+            'SELECT 1 FROM ' . $table . ' WHERE ' . $idColumn . ' = :id AND deleted_at IS NOT NULL'
+        );
+        $exists->execute([':id' => $entityId]);
+        if ($exists->fetchColumn() === false) {
+            return false;
+        }
+
+        $this->deleteLinkedRows($entityType, $entityId);
         $stmt = $this->db->prepare(
             'DELETE FROM ' . $table . ' WHERE ' . $idColumn . ' = :id AND deleted_at IS NOT NULL'
         );
         $stmt->execute([':id' => $entityId]);
 
         return $stmt->rowCount() === 1;
+    }
+
+    private function deleteLinkedRows(string $entityType, int $entityId): void
+    {
+        if ($entityType === 'produit') {
+            $stmt = $this->db->prepare('DELETE FROM reservation_ligne WHERE id_produit = :id');
+            $stmt->execute([':id' => $entityId]);
+            return;
+        }
+
+        if ($entityType === 'categorie') {
+            $stmt = $this->db->prepare(
+                'DELETE FROM reservation_ligne
+                 WHERE id_produit IN (SELECT id_produit FROM produit WHERE id_categorie = :id)'
+            );
+            $stmt->execute([':id' => $entityId]);
+            $stmt = $this->db->prepare('DELETE FROM produit WHERE id_categorie = :id');
+            $stmt->execute([':id' => $entityId]);
+            return;
+        }
+
+        if ($entityType === 'matiere') {
+            foreach (['note', 'classe_matiere', 'personne_matiere', 'emploidutemps'] as $table) {
+                $stmt = $this->db->prepare('DELETE FROM ' . $table . ' WHERE id_matiere = :id');
+                $stmt->execute([':id' => $entityId]);
+            }
+            return;
+        }
+
+        if ($entityType === 'classe') {
+            foreach (['emploidutemps', 'classe_matiere', 'personne_classe'] as $table) {
+                $stmt = $this->db->prepare('DELETE FROM ' . $table . ' WHERE id_classe = :id');
+                $stmt->execute([':id' => $entityId]);
+            }
+            return;
+        }
+
+        if (in_array($entityType, ['personne', 'eleve', 'professeur', 'utilisateur'], true)) {
+            $stmt = $this->db->prepare(
+                'DELETE FROM reservation_ligne
+                 WHERE id_reservation IN (SELECT id_reservation FROM reservation WHERE id_personne = :id)'
+            );
+            $stmt->execute([':id' => $entityId]);
+            $stmt = $this->db->prepare('DELETE FROM reservation WHERE id_personne = :id');
+            $stmt->execute([':id' => $entityId]);
+
+            foreach ([
+                'note' => 'id_personne',
+                'personne_classe' => 'id_personne',
+                'personne_matiere' => 'id_personne',
+                'emploidutemps' => 'id_prof',
+                'role_personne' => 'id_personne',
+                'email_verification_tokens' => 'id_personne',
+                'password_reset_tokens' => 'id_personne',
+            ] as $table => $column) {
+                $stmt = $this->db->prepare('DELETE FROM ' . $table . ' WHERE ' . $column . ' = :id');
+                $stmt->execute([':id' => $entityId]);
+            }
+
+            $stmt = $this->db->prepare('UPDATE revoked_tokens SET id_personne = NULL WHERE id_personne = :id');
+            $stmt->execute([':id' => $entityId]);
+            $stmt = $this->db->prepare('UPDATE classe SET id_direction = NULL WHERE id_direction = :id');
+            $stmt->execute([':id' => $entityId]);
+            $stmt = $this->db->prepare('UPDATE classe SET id_prof_principal = NULL WHERE id_prof_principal = :id');
+            $stmt->execute([':id' => $entityId]);
+        }
     }
 }

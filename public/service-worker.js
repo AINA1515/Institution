@@ -15,7 +15,25 @@ const OFFLINE_RESPONSE = `<!doctype html>
         <h1>Connexion réseau interrompue</h1>
         <p>La requête n’a pas reçu de réponse, car le réseau est indisponible.</p>
         <p>Son traitement peut être incertain. Vérifiez son état avant de la renvoyer.</p>
+        <p id="saved-form-message" hidden>La saisie non sensible est conservée dans cet onglet.</p>
+        <p><a id="saved-form-link" href="#" hidden>Revenir au formulaire avec la saisie conservée</a></p>
     </main>
+    <script>
+        try {
+            const state = JSON.parse(sessionStorage.getItem('ecole-offline-form-state') || 'null');
+            if (state && Array.isArray(state.fields) && state.fields.length > 0) {
+                const target = new URL(state.sourceUrl, window.location.href);
+                if (target.origin === window.location.origin) {
+                    const link = document.getElementById('saved-form-link');
+                    link.href = target.href;
+                    link.hidden = false;
+                    document.getElementById('saved-form-message').hidden = false;
+                }
+            }
+        } catch (_) {
+            // L’écran de perte réseau reste lisible même si le stockage est bloqué.
+        }
+    </script>
 </body>
 </html>`;
 

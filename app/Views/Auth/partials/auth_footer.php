@@ -4,6 +4,12 @@
 <script src="/assets/js/bootstrap.min.js" nonce="<?= htmlspecialchars($cspNonce, ENT_QUOTES, 'UTF-8') ?>"></script>
 <script src="/assets/js/password-toggle.js" nonce="<?= htmlspecialchars($cspNonce, ENT_QUOTES, 'UTF-8') ?>"></script>
 <script nonce="<?= htmlspecialchars($cspNonce, ENT_QUOTES, 'UTF-8') ?>">
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/service-worker.js').catch(() => {
+            // L’application reste utilisable si le navigateur refuse le service worker.
+        });
+    }
+
     document.querySelectorAll('.nav-menu-toggle').forEach((toggle) => {
         toggle.addEventListener('click', () => {
             const group = toggle.closest('.nav-menu-group');

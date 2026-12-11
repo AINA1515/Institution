@@ -1,0 +1,45 @@
+const OFFLINE_RESPONSE = `<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Connexion réseau indisponible</title>
+    <style>
+        body{font:16px/1.5 system-ui,sans-serif;margin:0;padding:2rem;background:#f5f6f8;color:#212529}
+        main{max-width:42rem;margin:8vh auto;padding:2rem;background:#fff;border:1px solid #dee2e6;border-radius:.75rem}
+        h1{font-size:1.5rem;margin-top:0}p{margin-bottom:.75rem}
+    </style>
+</head>
+<body>
+    <main role="alert">
+        <h1>Connexion réseau interrompue</h1>
+        <p>La requête n’a pas reçu de réponse, car le réseau est indisponible.</p>
+        <p>Son traitement peut être incertain. Vérifiez son état avant de la renvoyer.</p>
+    </main>
+</body>
+</html>`;
+
+self.addEventListener('install', (event) => {
+    event.waitUntil(self.skipWaiting());
+});
+
+self.addEventListener('activate', (event) => {
+    event.waitUntil(self.clients.claim());
+});
+
+self.addEventListener('fetch', (event) => {
+    const request = event.request;
+    if (request.mode !== 'navigate' || !['GET', 'POST'].includes(request.method)) {
+        return;
+    }
+
+    event.respondWith(
+        fetch(request).catch(() => new Response(OFFLINE_RESPONSE, {
+            status: 503,
+            headers: {
+                'Content-Type': 'text/html; charset=utf-8',
+                'Cache-Control': 'no-store',
+            },
+        }))
+    );
+});

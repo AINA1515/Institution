@@ -233,7 +233,7 @@ Contexte du niveau 2 : vente de livres avec réservation seulement. Le client r�
 
 ## Étape 28 : Niveau 3, partie 2 — Préférences utilisateur
 
-- [ ] Table des préférences utilisateur ajoutée au schéma
+- [x] Table des préférences utilisateur ajoutée au schéma
 - [ ] Choix de la langue avec au moins deux langues
 - [ ] Activation et désactivation des notifications
 - [ ] Préférences enregistrées côté serveur

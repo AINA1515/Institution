@@ -37,6 +37,16 @@ CREATE TABLE personne (
 );
 CREATE INDEX idx_personne_email ON personne(email);
 CREATE UNIQUE INDEX idx_personne_pending_email ON personne(pending_email) WHERE pending_email IS NOT NULL;
+CREATE TABLE preference (
+    id_preference INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_personne INTEGER NOT NULL UNIQUE,
+    langue TEXT NOT NULL DEFAULT 'fr' CHECK (langue IN ('fr', 'en')),
+    notifications_active INTEGER NOT NULL DEFAULT 1 CHECK (notifications_active IN (0, 1)),
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_personne) REFERENCES personne(id_personne) ON DELETE CASCADE ON UPDATE CASCADE
+);
+CREATE INDEX idx_preference_personne ON preference(id_personne);
 CREATE TRIGGER prevent_email_matching_pending_insert
 BEFORE INSERT ON personne
 WHEN EXISTS (

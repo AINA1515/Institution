@@ -53,9 +53,9 @@ $classes = $classes ?? [];
                                 <a class="btn btn-sm btn-outline-primary" href="/classes/<?= $classeId ?>">Détails</a>
                                 <?php if (in_array('admin', array_map('strtolower', (array) ($currentUser['roles'] ?? [])), true)): ?>
                                     <a class="btn btn-sm btn-outline-secondary" href="/classes/<?= $classeId ?>/modifier">Modifier</a>
-                                    <form method="post" action="/classes/<?= $classeId ?>/supprimer" class="d-inline confirm-delete" data-confirm="Confirmer la suppression définitive de cette classe et de ses données liées ?">
+                                    <form method="post" action="/classes/<?= $classeId ?>/supprimer" class="d-inline confirm-delete" data-confirm="Déplacer cette classe dans la corbeille ? Ses données liées seront conservées.">
                                         <?= $csrfField ?><?= \app\Utils\FormSubmission::field() ?>
-                                        <button class="btn btn-sm btn-outline-danger" type="submit">Supprimer</button>
+                                        <button class="btn btn-sm btn-outline-danger" type="submit">Mettre à la corbeille</button>
                                     </form>
                                 <?php endif; ?>
                             </td>

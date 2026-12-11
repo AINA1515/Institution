@@ -22,7 +22,7 @@ final class ProduitModel
             'SELECT p.*, c.nom AS categorie_nom
              FROM produit p
              INNER JOIN categorie c ON c.id_categorie = p.id_categorie
-             WHERE p.deleted_at IS NULL AND c.deleted_at IS NULL
+             WHERE p.deleted_at IS NULL
              ORDER BY p.titre'
         )->fetchAll(PDO::FETCH_ASSOC);
     }

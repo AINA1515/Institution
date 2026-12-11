@@ -53,7 +53,7 @@ $matieres = $matieres ?? [];
                                         <form method="post" action="/matieres/<?= $matiereId ?>/supprimer" class="d-inline js-confirm-delete-matiere"
                                               data-name="<?= htmlspecialchars((string) ($matiere['nom'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
                                             <?= $csrfField ?><?= \app\Utils\FormSubmission::field() ?>
-                                            <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Mettre à la corbeille</button>
                                         </form>
                                     <?php endif; ?>
                                 </div>
@@ -71,7 +71,7 @@ $matieres = $matieres ?? [];
     document.querySelectorAll('.js-confirm-delete-matiere').forEach(function (form) {
         form.addEventListener('submit', function (event) {
             const name = form.dataset.name || 'cette matière';
-            const message = 'Supprimer « ' + name + ' » ? Ses notes, affectations aux classes et cours dans les emplois du temps seront également supprimés.';
+            const message = 'Déplacer « ' + name + ' » dans la corbeille ? Ses données liées seront conservées.';
             if (!window.confirm(message)) {
                 event.preventDefault();
             }

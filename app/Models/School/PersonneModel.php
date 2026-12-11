@@ -397,53 +397,15 @@ class PersonneModel
 
     public function delete(int $id): bool
     {
-        $this->db->beginTransaction();
+        $stmt = $this->db->prepare(
+            'UPDATE personne SET deleted_at = CURRENT_TIMESTAMP,
+                                 session_version = session_version + 1,
+                                 updated_at = CURRENT_TIMESTAMP
+             WHERE id_personne = :id AND deleted_at IS NULL'
+        );
+        $stmt->execute([':id' => $id]);
 
-        try {
-            // Supprime explicitement les dépendances avant le compte. Les
-            // relations sont aussi déclarées en cascade dans les migrations,
-            // mais ce nettoyage protège les bases créées avec un ancien schéma.
-            foreach ([
-                'note',
-                'personne_classe',
-                'personne_matiere',
-                'emploidutemps',
-                'role_personne',
-                'email_verification_tokens',
-                'password_reset_tokens',
-            ] as $table) {
-                $stmt = $this->db->prepare('DELETE FROM ' . $table . ' WHERE id_personne = :id');
-                $stmt->execute([':id' => $id]);
-            }
-
-            $stmt = $this->db->prepare(
-                'UPDATE revoked_tokens SET id_personne = NULL WHERE id_personne = :id'
-            );
-            $stmt->execute([':id' => $id]);
-
-            // Les classes gardent leur existence, mais perdent la personne
-            // référencée comme direction ou professeur principal.
-            $stmt = $this->db->prepare(
-                'UPDATE classe SET id_direction = NULL WHERE id_direction = :id'
-            );
-            $stmt->execute([':id' => $id]);
-            $stmt = $this->db->prepare(
-                'UPDATE classe SET id_prof_principal = NULL WHERE id_prof_principal = :id'
-            );
-            $stmt->execute([':id' => $id]);
-
-            $stmt = $this->db->prepare('DELETE FROM personne WHERE id_personne = :id');
-            $stmt->execute([':id' => $id]);
-            $deleted = $stmt->rowCount() > 0;
-            $this->db->commit();
-
-            return $deleted;
-        } catch (Throwable $e) {
-            if ($this->db->inTransaction()) {
-                $this->db->rollBack();
-            }
-            throw $e;
-        }
+        return $stmt->rowCount() === 1;
     }
 
     public function markEmailVerified(int $id): void

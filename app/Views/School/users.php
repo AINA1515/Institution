@@ -46,7 +46,7 @@ $profiles = $profiles ?? [];
                                     <form method="post" action="/utilisateurs/<?= $profileId ?>/supprimer" class="d-inline js-confirm-delete"
                                           data-user="<?= htmlspecialchars(trim((string) ($profile['prenom'] ?? '') . ' ' . (string) ($profile['nom'] ?? '')), ENT_QUOTES, 'UTF-8') ?>">
                                         <?= $csrfField ?><?= \app\Utils\FormSubmission::field() ?>
-                                        <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Mettre à la corbeille</button>
                                     </form>
                                 </div>
                             </td>
@@ -62,7 +62,7 @@ $profiles = $profiles ?? [];
     document.querySelectorAll('.js-confirm-delete').forEach(function (form) {
         form.addEventListener('submit', function (event) {
             const user = form.dataset.user || 'cet utilisateur';
-            if (!window.confirm('Confirmer la suppression de ' + user + ' ? Cette action est définitive.')) {
+            if (!window.confirm('Déplacer ' + user + ' dans la corbeille ?')) {
                 event.preventDefault();
             }
         });

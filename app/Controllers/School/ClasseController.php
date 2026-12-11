@@ -89,14 +89,13 @@ final class ClasseController extends Controller
         $classe = $model->findWithDetails($classeId);
         $deleted = $model->delete($classeId);
         if ($deleted) {
-            $this->auditEvent($admin, 'delete.definitive', 'classe', $classeId, [
-                'deletion_type' => 'definitive',
+            $this->auditEvent($admin, 'delete.logical', 'classe', $classeId, [
+                'deletion_type' => 'logique',
                 'nom' => (string) ($classe['nom_classe'] ?? ''),
                 'annee_scolaire' => (string) ($classe['annee_scolaire'] ?? ''),
-                'cascade' => 'inscriptions, affectations et cours liés selon les contraintes de la base',
             ]);
         }
-        Flash::set($deleted ? 'success' : 'error', $deleted ? 'Classe supprimée ainsi que ses données liées.' : 'Cette classe n’existe pas.');
+        Flash::set($deleted ? 'success' : 'error', $deleted ? 'Classe déplacée dans la corbeille.' : 'Cette classe n’existe pas.');
         $this->app->redirect('/classes');
     }
     private function form(?array $classe, array $errors = []): void

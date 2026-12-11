@@ -20,12 +20,26 @@ class EmploiDuTempsModel
 
     public function countAll(): int
     {
-        return (int) $this->db->query('SELECT COUNT(*) FROM emploidutemps')->fetchColumn();
+        return (int) $this->db->query(
+            'SELECT COUNT(*) FROM emploidutemps e
+             INNER JOIN classe c ON c.id_classe = e.id_classe
+             INNER JOIN matiere m ON m.id_matiere = e.id_matiere
+             INNER JOIN personne p ON p.id_personne = e.id_prof
+             WHERE e.deleted_at IS NULL AND c.deleted_at IS NULL
+               AND m.deleted_at IS NULL AND p.deleted_at IS NULL'
+        )->fetchColumn();
     }
 
     public function countForProf(int $profId): int
     {
-        $stmt = $this->db->prepare('SELECT COUNT(*) FROM emploidutemps WHERE id_prof = :id');
+        $stmt = $this->db->prepare(
+            'SELECT COUNT(*) FROM emploidutemps e
+             INNER JOIN classe c ON c.id_classe = e.id_classe
+             INNER JOIN matiere m ON m.id_matiere = e.id_matiere
+             INNER JOIN personne p ON p.id_personne = e.id_prof
+             WHERE e.id_prof = :id AND e.deleted_at IS NULL AND c.deleted_at IS NULL
+               AND m.deleted_at IS NULL AND p.deleted_at IS NULL'
+        );
         $stmt->execute([':id' => $profId]);
 
         return (int) $stmt->fetchColumn();
@@ -39,7 +53,14 @@ class EmploiDuTempsModel
         }
 
         $placeholders = implode(', ', array_fill(0, count($classeIds), '?'));
-        $stmt = $this->db->prepare('SELECT COUNT(*) FROM emploidutemps WHERE id_classe IN (' . $placeholders . ')');
+        $stmt = $this->db->prepare(
+            'SELECT COUNT(*) FROM emploidutemps e
+             INNER JOIN classe c ON c.id_classe = e.id_classe
+             INNER JOIN matiere m ON m.id_matiere = e.id_matiere
+             INNER JOIN personne p ON p.id_personne = e.id_prof
+             WHERE e.id_classe IN (' . $placeholders . ') AND e.deleted_at IS NULL
+               AND c.deleted_at IS NULL AND m.deleted_at IS NULL AND p.deleted_at IS NULL'
+        );
         $stmt->execute(array_values($classeIds));
 
         return (int) $stmt->fetchColumn();
@@ -63,7 +84,7 @@ class EmploiDuTempsModel
     public function forProf(int $profId): array
     {
         $stmt = $this->db->prepare(
-            $this->baseQuery() . ' WHERE e.id_prof = :id ' . $this->orderBy()
+            $this->baseQuery() . ' AND e.id_prof = :id ' . $this->orderBy()
         );
         $stmt->execute([':id' => $profId]);
 
@@ -84,7 +105,7 @@ class EmploiDuTempsModel
 
         $placeholders = implode(', ', array_fill(0, count($classeIds), '?'));
         $stmt = $this->db->prepare(
-            $this->baseQuery() . ' WHERE e.id_classe IN (' . $placeholders . ') ' . $this->orderBy()
+            $this->baseQuery() . ' AND e.id_classe IN (' . $placeholders . ') ' . $this->orderBy()
         );
         $stmt->execute(array_values($classeIds));
 
@@ -93,7 +114,7 @@ class EmploiDuTempsModel
 
     public function find(int $id): ?array
     {
-        $stmt = $this->db->prepare($this->baseQuery() . ' WHERE e.id_emploi = :id LIMIT 1');
+        $stmt = $this->db->prepare($this->baseQuery() . ' AND e.id_emploi = :id LIMIT 1');
         $stmt->execute([':id' => $id]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -118,7 +139,7 @@ class EmploiDuTempsModel
         $stmt = $this->db->prepare(
             'UPDATE emploidutemps SET id_classe = :classe, id_matiere = :matiere, id_prof = :prof,
              jour = :jour, heure_debut = :debut, heure_fin = :fin, salle = :salle, annee_scolaire = :annee
-             WHERE id_emploi = :id'
+             WHERE id_emploi = :id AND deleted_at IS NULL'
         );
         $stmt->execute($params);
 
@@ -153,7 +174,9 @@ class EmploiDuTempsModel
                 FROM emploidutemps e
                 INNER JOIN classe c ON c.id_classe = e.id_classe
                 INNER JOIN matiere m ON m.id_matiere = e.id_matiere
-                INNER JOIN personne p ON p.id_personne = e.id_prof';
+                INNER JOIN personne p ON p.id_personne = e.id_prof
+                WHERE e.deleted_at IS NULL AND c.deleted_at IS NULL
+                  AND m.deleted_at IS NULL AND p.deleted_at IS NULL';
     }
 
     private function orderBy(): string

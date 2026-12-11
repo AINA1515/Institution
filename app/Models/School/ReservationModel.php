@@ -12,6 +12,14 @@ use Throwable;
 /** Création des réservations de livres et consultation du récapitulatif. */
 final class ReservationModel
 {
+    /** @var array<string,list<string>> Transitions actuellement prises en charge. */
+    private const ALLOWED_STATUS_TRANSITIONS = [
+        'brouillon' => ['annulee'],
+        'confirmee' => ['annulee'],
+        'retiree' => [],
+        'annulee' => [],
+    ];
+
     private PDO $db;
 
     public function __construct(?PDO $db = null)
@@ -150,9 +158,7 @@ final class ReservationModel
             $stmt = $this->db->prepare('SELECT statut FROM reservation WHERE id_reservation = :id');
             $stmt->execute([':id' => $id]);
             $status = $stmt->fetchColumn();
-            if (!in_array($status, ['brouillon', 'confirmee'], true)) {
-                throw new DomainException('Seule une réservation en brouillon ou confirmée peut être annulée.');
-            }
+            $this->assertStatusTransitionAllowed($status, 'annulee');
 
             $stmt = $this->db->prepare(
                 "UPDATE reservation
@@ -175,6 +181,14 @@ final class ReservationModel
                 $this->db->rollBack();
             }
             throw $e;
+        }
+    }
+
+    private function assertStatusTransitionAllowed(mixed $oldStatus, string $newStatus): void
+    {
+        if ($oldStatus === false
+            || !in_array($newStatus, self::ALLOWED_STATUS_TRANSITIONS[(string) $oldStatus] ?? [], true)) {
+            throw new DomainException('Seule une réservation en brouillon ou confirmée peut être annulée.');
         }
     }
 

@@ -223,7 +223,11 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| Étapes 1 et 2 | Assistant IA | Nous avons demandé de l'aide pour comprendre la structure SQLite, les migrations Phinx et l'organisation des modèles, contrôleurs et vues. | Nous avons comparé les propositions avec les migrations et la base `ecole.db`, puis testé les requêtes et les pages. | L'IA nous a aidés à mettre en place une partie de la structure des produits, catégories et réservations, que nous avons ensuite adaptée à notre projet. |
+| Étape 3 | Assistant IA | Nous avons demandé une aide pour ajouter la pagination, le filtre de recherche et le tri des colonnes dans les listes. | Nous avons testé les listes avec plusieurs éléments, vérifié les pages suivantes et le message lorsqu'aucun résultat ne correspond. | Nous avons conservé le principe proposé, mais nous avons corrigé l'affichage et adapté le JavaScript aux tableaux utilisés dans notre application. |
+| Étapes 4 et 5 | Assistant IA | Nous avons demandé de l'aide pour les formulaires CRUD, la validation, les confirmations de suppression et les suppressions en cascade. | Nous avons vérifié les droits administrateur, les jetons CSRF, les messages d'erreur et les relations entre les tables. | L'IA a généré une base importante du code, mais nous avons relu les requêtes, corrigé les champs et vérifié que les données liées étaient bien traitées. |
+| Étapes 7 et 8 | Assistant IA | Nous avons demandé une explication et une aide pour le changement de mot de passe, l'affichage des réservations dans le profil et la navigation. | Nous avons testé l'ancien mot de passe incorrect, le nouveau mot de passe, les messages de succès et les liens entre les pages. | Nous avons ajouté la vérification de l'ancien mot de passe et ajusté la navigation et le CSS pour rendre les pages plus cohérentes. |
+| Étape 9 | Assistant IA | Nous avons demandé des suggestions pour améliorer l'apparence des listes, de la barre de navigation et des messages utilisateur. | Nous avons vérifié l'affichage sur différentes tailles de fenêtre et supprimé les scripts JavaScript qui n'étaient pas utilisés. | Nous avons gardé les changements adaptés à notre interface et supprimé les éléments qui ne correspondaient pas aux besoins du projet. |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 

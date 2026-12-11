@@ -52,6 +52,7 @@ final class AuthService
             'verification_ttl_minutes'    => 1440,
             'reset_ttl_minutes'           => 30,
             'reset_max_per_hour'          => 3,
+            'reset_max_per_day'           => 3,
             'reset_ip_max_per_hour'       => 10,
             'resend_max_per_hour'         => 3,
             'resend_ip_max_per_hour'      => 10,
@@ -400,13 +401,7 @@ final class AuthService
             return $generic;
         }
 
-        if ($this->requestRateLimited(
-            'password_reset',
-            $email,
-            $ip,
-            (int) $this->security['reset_max_per_hour'],
-            (int) $this->security['reset_ip_max_per_hour']
-        )) {
+        if ($this->passwordResetRateLimited($email, $ip)) {
             return $generic;
         }
 
@@ -602,6 +597,19 @@ final class AuthService
         }
 
         return false;
+    }
+
+    private function passwordResetRateLimited(string $email, string $ip): bool
+    {
+        $sinceDay = $this->ago(86400);
+        if ($this->attempts->countSince('password_reset', 'email', $email, $sinceDay)
+            >= (int) $this->security['reset_max_per_day']) {
+            return true;
+        }
+
+        return $ip !== '' && $this->attempts->countSince(
+            'password_reset', 'ip_address', $ip, $this->ago(3600)
+        ) >= (int) $this->security['reset_ip_max_per_hour'];
     }
 
     private function userIsLocked(array $user): bool

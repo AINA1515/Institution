@@ -6,10 +6,30 @@
 <script nonce="<?= htmlspecialchars($cspNonce, ENT_QUOTES, 'UTF-8') ?>">
     const actionLoadingIndicator = document.getElementById('action-loading');
     const pageContent = document.querySelector('main');
+    const hideActionLoading = () => {
+        if (actionLoadingIndicator) {
+            actionLoadingIndicator.hidden = true;
+            actionLoadingIndicator.style.display = 'none';
+        }
+        pageContent?.removeAttribute('aria-busy');
+    };
     const showActionLoading = () => {
-        if (actionLoadingIndicator) actionLoadingIndicator.hidden = false;
+        if (actionLoadingIndicator) {
+            actionLoadingIndicator.hidden = false;
+            actionLoadingIndicator.style.display = 'inline-flex';
+        }
         pageContent?.setAttribute('aria-busy', 'true');
     };
+
+    hideActionLoading();
+    window.addEventListener('load', hideActionLoading);
+    window.setTimeout(hideActionLoading, 5000);
+    document.querySelectorAll('.flash-message').forEach((message) => {
+        window.setTimeout(() => {
+            message.classList.remove('show');
+            window.setTimeout(() => message.remove(), 300);
+        }, 5000);
+    });
 
     document.getElementById('page-back')?.addEventListener('click', () => {
         showActionLoading();
@@ -63,8 +83,7 @@
     });
 
     window.addEventListener('pageshow', () => {
-        if (actionLoadingIndicator) actionLoadingIndicator.hidden = true;
-        pageContent?.removeAttribute('aria-busy');
+        hideActionLoading();
         document.querySelectorAll('[data-loading-disabled="true"]').forEach((button) => {
             button.disabled = false;
             delete button.dataset.loadingDisabled;

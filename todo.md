@@ -271,4 +271,4 @@ Contexte du niveau 2 : vente de livres avec réservation seulement. Le client r�
 - [x] Alerte de stock bas présentée depuis le tableau de bord
 - [x] Préférences et changement de langue testés
 - [x] Journal d'audit consulté par un administrateur
-- [ ] Perte de connexion simulée pendant l'envoi d'un formulaire
+- [x] Perte de connexion simulée pendant l'envoi d'un formulaire

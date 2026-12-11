@@ -5,11 +5,19 @@ const OFFLINE_RESPONSE = `<!doctype html>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Connexion réseau indisponible</title>
     <style>
-        body{font:16px/1.5 system-ui,sans-serif;margin:0;padding:2rem;background:#f5f6f8;color:#212529}
-        main{max-width:42rem;margin:8vh auto;padding:2rem;background:#fff;border:1px solid #dee2e6;border-radius:.75rem}
-        h1{font-size:1.5rem;margin-top:0}p{margin-bottom:.75rem}
-        .retry-button{display:inline-block;margin-top:.5rem;padding:.65rem 1rem;border-radius:.4rem;background:#212529;color:#fff;text-decoration:none;font-weight:600}
-        .retry-button:hover,.retry-button:focus{background:#343a40;color:#fff;text-decoration:underline}
+        *{box-sizing:border-box}
+        body{min-height:100vh;display:grid;place-items:center;margin:0;padding:1.25rem;background:radial-gradient(ellipse at top,#fff8eb 0,#f4f6f9 55%,#e9eef5 100%);color:#243044;font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+        main{width:min(100%,38rem);padding:clamp(1.5rem,5vw,2.75rem);background:#fff;border:1px solid #e2e7ef;border-top:5px solid #d88719;border-radius:1.1rem;box-shadow:0 1.25rem 3.5rem #2430441c}
+        h1{display:flex;align-items:center;gap:.85rem;margin:0 0 1.25rem;color:#172337;font-size:clamp(1.35rem,4vw,1.75rem);line-height:1.25;letter-spacing:-.025em}
+        h1::before{content:"!";display:grid;flex:0 0 2.6rem;height:2.6rem;place-items:center;border-radius:50%;background:#fff0d8;color:#9a5700;font-size:1.4rem;font-weight:800}
+        p{margin:.75rem 0;color:#526075}
+        #saved-form-message{margin-top:1.25rem;padding:1rem;border:1px solid #f0d5a8;border-radius:.7rem;background:#fff9ef;color:#704815}
+        .retry-button{display:inline-flex;align-items:center;justify-content:center;min-height:2.9rem;margin-top:.5rem;padding:.7rem 1.1rem;border:1px solid #1d2b40;border-radius:.6rem;background:#1d2b40;color:#fff;text-decoration:none;font-weight:650;transition:background-color .15s ease,transform .15s ease}
+        .retry-button:hover{transform:translateY(-1px);background:#31445f;color:#fff}
+        .retry-button:focus-visible{outline:3px solid #e8a638;outline-offset:3px}
+        [hidden]{display:none!important}
+        @media(max-width:30rem){body{padding:1rem}main{border-radius:.85rem}.retry-button{width:100%;text-align:center}}
+        @media(prefers-reduced-motion:reduce){.retry-button{transition:none}.retry-button:hover{transform:none}}
     </style>
 </head>
 <body>

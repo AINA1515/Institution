@@ -245,7 +245,7 @@ Contexte du niveau 2 : vente de livres avec réservation seulement. Le client r�
 - [x] Message clair lorsqu'une requête échoue à cause du réseau
 - [x] Données du formulaire conservées après l'échec
 - [x] Bouton pour réessayer
-- [ ] Détection de l'état en ligne ou hors ligne
+- [x] Détection de l'état en ligne ou hors ligne
 - [ ] Aucun doublon créé lors d'une nouvelle tentative
 - [ ] Test réalisé avec une coupure réseau simulée
 

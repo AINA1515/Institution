@@ -92,15 +92,20 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Table des préférences (par exemple `UserPreference`) ajoutée au schéma | [ ] | … | … |
-| Choix de la langue (au moins deux langues pour les libellés principaux) | [ ] | … | … |
-| Activation et désactivation des notifications | [ ] | … | … |
-| Préférences enregistrées côté serveur | [ ] | … | … |
-| Préférences retrouvées après déconnexion puis connexion depuis un autre navigateur | [ ] | … | … |
+| Table des préférences (par exemple `UserPreference`) ajoutée au schéma | [x] | 11/12/2026 | Les deux |
+| Choix de la langue (au moins deux langues pour les libellés principaux) | [x] | 11/12/2026 | Les deux |
+| Activation et désactivation des notifications | [x] | 11/12/2026 | Les deux |
+| Préférences enregistrées côté serveur | [x] | 11/12/2026 | Les deux |
+| Préférences retrouvées après déconnexion puis connexion depuis un autre navigateur | [x] | 11/12/2026 | Les deux |
 
 **Organisation retenue pour les textes traduits (fichiers de langue, tableau, autre) et justification :**
 
-…
+Les choix sont enregistrés dans la table `preference`, reliée à `personne`. Ils ne
+dépendent donc pas de la session ni du navigateur utilisé. La page `/preferences`
+propose les libellés français et anglais directement dans le formulaire, avec la
+langue sélectionnée conservée côté serveur. Cette organisation reste légère pour
+les deux langues demandées et pourra être étendue plus tard avec des fichiers de
+traduction si toute l’interface doit être traduite.
 
 ---
 

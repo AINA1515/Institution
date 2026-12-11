@@ -237,8 +237,8 @@ Contexte du niveau 2 : vente de livres avec réservation seulement. Le client r�
 - [x] Choix de la langue avec au moins deux langues
 - [x] Activation et désactivation des notifications
 - [x] Préférences enregistrées côté serveur
-- [ ] Préférences conservées après déconnexion et reconnexion depuis un autre navigateur
-- [ ] Organisation des traductions documentée
+- [x] Préférences conservées après déconnexion et reconnexion depuis un autre navigateur
+- [x] Organisation des traductions documentée
 
 ## Étape 29 : Niveau 3, partie 2 — Perte de connexion
 

@@ -109,3 +109,13 @@ app/log/              Journaux, notamment les e-mails en développement
 ## CDC
 
 Le cahier de charge se trouve dans le fichier CahierDeCharge.md
+## Préférences utilisateur
+
+La page `/preferences` permet de choisir le français ou l’anglais et d’activer ou
+désactiver les notifications. Les préférences sont enregistrées dans la table
+`preference`, liée au compte dans `personne` : elles sont donc conservées après
+déconnexion et restent disponibles depuis un autre navigateur. Les libellés des
+choix sont actuellement gérés directement dans le formulaire avec les deux langues;
+des fichiers de traduction pourront être ajoutés si la traduction de toute
+l’interface devient nécessaire.
+

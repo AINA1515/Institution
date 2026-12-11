@@ -154,6 +154,17 @@ final class UserController extends Controller
             return;
         }
 
+        $previousRoles = array_values(array_unique(array_map('strtolower', (array) ($profile['roles'] ?? []))));
+        $newRoles = [strtolower($role)];
+        sort($previousRoles);
+        sort($newRoles);
+        if ($previousRoles !== $newRoles) {
+            $this->auditEvent($admin, 'role.changed', 'personne', $personId, [
+                'roles_before' => (array) ($profile['roles'] ?? []),
+                'roles_after' => [$role],
+            ]);
+        }
+
         Flash::set('success', $emailChangeRequested
             ? 'Utilisateur mis à jour. Un lien de confirmation a été envoyé à la nouvelle adresse ; l’ancienne reste active jusque-là.'
             : 'Utilisateur mis à jour.');
@@ -186,6 +197,12 @@ final class UserController extends Controller
         } elseif (in_array('admin', $profile['roles'], true) && $people->countWithRole('admin') <= 1) {
             Flash::set('error', 'Impossible de supprimer le dernier administrateur.');
         } elseif ($people->delete($personId)) {
+            $this->auditEvent($admin, 'delete.definitive', 'utilisateur', $personId, [
+                'deletion_type' => 'definitive',
+                'email' => (string) ($profile['email'] ?? ''),
+                'nom' => trim((string) ($profile['prenom'] ?? '') . ' ' . (string) ($profile['nom'] ?? '')),
+                'roles' => (array) ($profile['roles'] ?? []),
+            ]);
             Flash::set('success', 'Utilisateur supprimé.');
         } else {
             Flash::set('error', 'La suppression a échoué.');

@@ -59,7 +59,8 @@ final class StudentController extends Controller
 
     public function delete(string $id): void
     {
-        if ($this->requireAdmin() === null) return;
+        $admin = $this->requireAdmin();
+        if ($admin === null) return;
         $data = $this->app->request()->data->getData();
         if (!FormSubmission::validate($data)) {
             Flash::set('error', 'Formulaire invalide ou expiré.');
@@ -67,7 +68,17 @@ final class StudentController extends Controller
             return;
         }
 
-        $deleted = (new PersonneModel($this->app->db()))->deleteStudent((int) $id);
+        $people = new PersonneModel($this->app->db());
+        $personId = (int) $id;
+        $student = $people->findById($personId);
+        $deleted = $people->deleteStudent($personId);
+        if ($deleted) {
+            $this->auditEvent($admin, 'delete.definitive', 'eleve', $personId, [
+                'deletion_type' => 'definitive',
+                'email' => (string) ($student['email'] ?? ''),
+                'nom' => trim((string) ($student['prenom'] ?? '') . ' ' . (string) ($student['nom'] ?? '')),
+            ]);
+        }
         Flash::set($deleted ? 'success' : 'error', $deleted ? 'Élève supprimé ainsi que ses données liées.' : 'Cet élève n’existe pas.');
         $this->app->redirect('/eleves');
     }

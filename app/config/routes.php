@@ -4,6 +4,7 @@ use app\Controllers\Auth\ApiAuthController;
 use app\Controllers\Auth\AuthController;
 use app\Controllers\School\ApiSchoolController;
 use app\Controllers\School\ClasseController;
+use app\Controllers\School\AuditLogController;
 use app\Controllers\School\DashboardController;
 use app\Controllers\School\EmploiDuTempsController;
 use app\Controllers\School\MatiereController;
@@ -75,6 +76,10 @@ $router->group('', function (Router $router) use ($app) {
 
     $router->get('/tableau-de-bord', function () use ($app) {
         (new DashboardController($app))->index();
+    });
+
+    $router->get('/admin/journal', function () use ($app) {
+        (new AuditLogController($app))->index();
     });
 
     // ---------------------------------------------------------------

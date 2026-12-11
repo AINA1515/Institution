@@ -144,6 +144,13 @@ final class NoteController extends Controller
         }
 
         if ($notes->delete($noteId)) {
+            $this->auditEvent($user, 'delete.definitive', 'note', $noteId, [
+                'deletion_type' => 'definitive',
+                'id_eleve' => (int) ($note['id_personne'] ?? 0),
+                'id_matiere' => (int) ($note['id_matiere'] ?? 0),
+                'valeur' => (float) ($note['valeur'] ?? 0),
+                'date_eval' => (string) ($note['date_eval'] ?? ''),
+            ]);
             Flash::set('success', 'Note supprimée.');
         } else {
             Flash::set('error', 'La suppression de la note a échoué.');

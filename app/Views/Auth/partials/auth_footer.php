@@ -4,27 +4,7 @@
 <script src="/assets/js/bootstrap.min.js" nonce="<?= htmlspecialchars($cspNonce, ENT_QUOTES, 'UTF-8') ?>"></script>
 <script src="/assets/js/password-toggle.js" nonce="<?= htmlspecialchars($cspNonce, ENT_QUOTES, 'UTF-8') ?>"></script>
 <script nonce="<?= htmlspecialchars($cspNonce, ENT_QUOTES, 'UTF-8') ?>">
-    const actionLoadingIndicator = document.getElementById('action-loading');
-    const actionLoadingText = document.getElementById('action-loading-text');
-    const pageContent = document.querySelector('main');
-    let actionLoadingShowTimer;
-    let actionLoadingLongTimer;
-    const showActionLoading = () => {
-        window.clearTimeout(actionLoadingShowTimer);
-        window.clearTimeout(actionLoadingLongTimer);
-        if (actionLoadingText) actionLoadingText.textContent = 'Chargement en cours…';
-        actionLoadingShowTimer = window.setTimeout(() => {
-            if (actionLoadingIndicator) actionLoadingIndicator.hidden = false;
-            actionLoadingLongTimer = window.setTimeout(() => {
-                if (actionLoadingText) actionLoadingText.textContent = 'Le chargement prend plus de temps que prévu…';
-            }, 5000);
-        }, 250);
-        pageContent?.setAttribute('aria-busy', 'true');
-    };
 
-    hideActionLoading();
-    window.addEventListener('load', hideActionLoading);
-    window.setTimeout(hideActionLoading, 5000);
     document.querySelectorAll('.flash-message').forEach((message) => {
         window.setTimeout(() => {
             message.classList.remove('show');
@@ -33,7 +13,6 @@
     });
 
     document.getElementById('page-back')?.addEventListener('click', () => {
-        showActionLoading();
         let previousPageIsLocal = false;
         try {
             previousPageIsLocal = document.referrer !== ''
@@ -51,7 +30,6 @@
     });
 
     document.getElementById('page-refresh')?.addEventListener('click', () => {
-        showActionLoading();
         window.location.reload();
     });
 
@@ -59,7 +37,6 @@
         const form = event.target;
         if (!(form instanceof HTMLFormElement) || form.target === '_blank') return;
 
-        showActionLoading();
         if (event.submitter instanceof HTMLButtonElement || event.submitter instanceof HTMLInputElement) {
             event.submitter.disabled = true;
             event.submitter.dataset.loadingDisabled = 'true';
@@ -77,18 +54,12 @@
             if (destination.pathname === window.location.pathname
                 && destination.search === window.location.search
                 && destination.hash !== '') return;
-            showActionLoading();
         } catch (_) {
             // Ignore malformed links; the browser will handle their navigation.
         }
     });
 
     window.addEventListener('pageshow', () => {
-        window.clearTimeout(actionLoadingShowTimer);
-        window.clearTimeout(actionLoadingLongTimer);
-        if (actionLoadingIndicator) actionLoadingIndicator.hidden = true;
-        if (actionLoadingText) actionLoadingText.textContent = 'Chargement en cours…';
-        pageContent?.removeAttribute('aria-busy');
         document.querySelectorAll('[data-loading-disabled="true"]').forEach((button) => {
             button.disabled = false;
             delete button.dataset.loadingDisabled;

@@ -67,6 +67,10 @@ final class ReservationController extends Controller
         if ($user === null) {
             return;
         }
+        if (empty($user['email_verified_at'])) {
+            $this->forbidden('Vous devez vérifier votre adresse e-mail avant de réserver un livre.');
+            return;
+        }
 
         $this->renderForm((new ProduitModel($this->app->db()))->all(), [], []);
     }
@@ -75,6 +79,10 @@ final class ReservationController extends Controller
     {
         $user = $this->requireUser();
         if ($user === null) {
+            return;
+        }
+        if (empty($user['email_verified_at'])) {
+            $this->forbidden('Vous devez vérifier votre adresse e-mail avant de réserver un livre.');
             return;
         }
 

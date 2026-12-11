@@ -90,6 +90,8 @@ $router->group('', function (Router $router) use ($app) {
     $router->post('/profil/@id/modifier', function ($id) use ($app) {
         (new ProfileController($app))->update($id);
     });
+    $router->get('/profil/@id/mot-de-passe', function ($id) use ($app) { (new ProfileController($app))->password($id); });
+    $router->post('/profil/@id/mot-de-passe', function ($id) use ($app) { (new ProfileController($app))->updatePassword($id); });
 
     $router->get('/profil', function () use ($app) {
         (new ProfileController($app))->showOwn();

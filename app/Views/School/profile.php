@@ -33,6 +33,7 @@ $backLabel = $isAdmin ? 'Retour aux utilisateurs' : ($isProf ? 'Retour aux élè
                     </div>
                     <?php if ($canEdit): ?>
                         <a class="btn btn-primary btn-sm" href="/profil/<?= $personId ?>/modifier">Modifier</a>
+                        <a class="btn btn-outline-dark btn-sm" href="/profil/<?= $personId ?>/mot-de-passe">Changer le mot de passe</a>
                     <?php endif; ?>
                 </div>
 

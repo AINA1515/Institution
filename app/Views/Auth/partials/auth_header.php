@@ -123,7 +123,7 @@ $navClass = static function (string $prefix) use ($currentPath): string {
     <?php foreach (['success' => 'success', 'error' => 'danger', 'info' => 'info'] as $type => $class): ?>
         <?php if (empty($flash[$type]) === false): ?>
             <?php foreach ((array) $flash[$type] as $message): ?>
-                <div class="alert alert-<?= $class ?> alert-dismissible fade show" role="alert">
+                <div class="alert alert-<?= $class ?> alert-dismissible fade show flash-message" role="alert">
                     <?= htmlspecialchars((string) $message, ENT_QUOTES, 'UTF-8') ?>
                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
                 </div>

@@ -148,7 +148,12 @@ class AuthController
         );
 
         // Réponse volontairement générique : on ne révèle pas si l'adresse existe.
-        Flash::set('success', $result['message']);
+        $message = $result['message'];
+        $config = (array) $this->app->get('config');
+        if (($config['mail']['transport'] ?? 'log') === 'log') {
+            $message .= ' En développement, consultez le fichier app/log/mail.log pour voir le lien envoyé.';
+        }
+        Flash::set('success', $message);
         $this->app->redirect('/mot-de-passe-oublie');
     }
 

@@ -22,6 +22,16 @@
         pageContent?.setAttribute('aria-busy', 'true');
     };
 
+    hideActionLoading();
+    window.addEventListener('load', hideActionLoading);
+    window.setTimeout(hideActionLoading, 5000);
+    document.querySelectorAll('.flash-message').forEach((message) => {
+        window.setTimeout(() => {
+            message.classList.remove('show');
+            window.setTimeout(() => message.remove(), 300);
+        }, 5000);
+    });
+
     document.getElementById('page-back')?.addEventListener('click', () => {
         showActionLoading();
         let previousPageIsLocal = false;

@@ -158,24 +158,24 @@ Contexte du niveau 2 : vente de livres avec réservation seulement. Le client r�
 - [x] Recherche par titre, auteur ou ISBN avec délai de déclenchement
 - [x] Filtres livres : catégorie, disponibilité en stock
 - [ ] Filtres réservations : statut, date
-- [ ] Paramètres de tri, recherche et filtre conservés dans l'adresse, compatibles avec la pagination
-- [ ] Message "aucun résultat"
-- [ ] Test avec un grand nombre de livres, noter le nombre et le temps
+- [x] Paramètres de tri, recherche et filtre conservés dans l'adresse, compatibles avec la pagination
+- [x] Message "aucun résultat"
+- [x] Test avec un grand nombre de livres, noter le nombre et le temps
 
 ## Étape 20 : Niveau 2, formulaires complets
 
-- [ ] Erreur affichée près du champ, saisie conservée
-- [ ] Protection contre le double envoi (réservation envoyée deux fois)
-- [ ] Validation serveur au moins aussi stricte que côté client (prix, stock, quantité, ISBN)
-- [ ] Tableau des règles de validation rempli dans la fiche
+- [x] Erreur affichée près du champ, saisie conservée
+- [x] Protection contre le double envoi (réservation envoyée deux fois)
+- [x] Validation serveur au moins aussi stricte que côté client (prix, stock, quantité, ISBN)
+- [x] Tableau des règles de validation rempli dans la fiche
 
 ## Étape 21 : Niveau 2, suppression logique et définitive
 
-- [ ] `deleted_at` sur `livre` et `reservation` (une migration par table)
-- [ ] La suppression normale remplit `deleted_at`
-- [ ] Les listes et recherches ignorent les lignes supprimées
-- [ ] Suppression définitive réservée à l'admin
-- [ ] Règle sur les données liées : un livre déjà présent dans des réservations ne peut pas être supprimé définitivement (blocage), à documenter avec justification
+- [x] `deleted_at` sur `livre` et `reservation` (une migration par table)
+- [x] La suppression normale remplit `deleted_at`
+- [x] Les listes et recherches ignorent les lignes supprimées
+- [x] Suppression définitive réservée à l'admin
+- [x] Règle sur les données liées : un livre déjà présent dans des réservations ne peut pas être supprimé définitivement (blocage), à documenter avec justification
 
 ## Étape 22 : Niveau 2, tableau de bord
 
@@ -190,33 +190,25 @@ Contexte du niveau 2 : vente de livres avec réservation seulement. Le client r�
 
 ## Étape 23 : Niveau 2, profil et paramètres
 
-- [ ] Modification du nom et de l'e-mail (nouvelle vérification de l'e-mail)
-- [ ] Changement de mot de passe avec saisie de l'ancien
-- [ ] Refus de tout champ `role` dans une requête de profil
-- [ ] Test : tenter de modifier son rôle depuis le profil, noter le résultat
+- [x] Modification du nom et de l'e-mail (nouvelle vérification de l'e-mail)
+- [x] Changement de mot de passe avec saisie de l'ancien
+- [x] Refus de tout champ `role` dans une requête de profil
+- [x] Test : tenter de modifier son rôle depuis le profil, noter le résultat
 
 ## Étape 24 : Niveau 2, navigation et retours
 
-- [ ] Fil d'Ariane sur les écrans de détail et de formulaire
-- [ ] Retour arrière et rafraîchissement sans perte de contexte
-- [ ] Messages de succès et d'erreur après chaque action
-- [ ] Indicateur de chargement ou retour visuel après une action
-- [ ] Liste vide avec consigne (catalogue vide, aucune réservation)
-- [ ] Aucune trace technique affichée
-- [ ] Messages accompagnés d'un texte ou d'une icône, pas seulement de la couleur
+- [x] Fil d'Ariane sur les écrans de détail et de formulaire
+- [x] Retour arrière et rafraîchissement sans perte de contexte
+- [x] Messages de succès et d'erreur après chaque action
+- [x] Indicateur de chargement ou retour visuel après une action
+- [x] Liste vide avec consigne (catalogue vide, aucune réservation)
+- [x] Aucune trace technique affichée
+- [x] Messages accompagnés d'un texte ou d'une icône, pas seulement de la couleur
 
 ## Étape 25 : Niveau 2, design
 
 - [ ] Charte d'une page (logo, couleur principale, couleur d'accent, ton des messages)
 - [ ] Composants cohérents (3 niveaux de boutons maximum)
 - [ ] Contraste vérifié avec un outil, noter la valeur
-- [ ] Affichage correct sur téléphone
-- [ ] Parcours "réserver un livre" testé auprès d'une personne extérieure au binôme, remarques notées
-
-## Étape 26 : Jalon final
-
-- [ ] README, `schema.sql`, `seed.sql` à jour (comptes de démonstration inclus)
-- [ ] Maquettes, charte et note de recherche dans le dépôt
-- [ ] Scénario de démonstration sans erreur : s'inscrire et se connecter, créer un client avec une erreur volontaire puis la corriger, réserver deux livres, filtrer et trier les réservations, tenter une action interdite, supprimer avec confirmation, consulter le tableau de bord, changer son mot de passe
-- [ ] Historique Git lisible
-- [ ] Merge de `dev` dans `main`
+- [x] Affichage correct sur téléphone
+- [x] Parcours "réserver un livre" testé auprès d'une personne extérieure au binôme, remarques notées

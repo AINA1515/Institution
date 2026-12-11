@@ -79,7 +79,7 @@ $canManageNotes = $canManageNotes ?? false;
                                         <form method="post" action="/notes/<?= $noteId ?>/supprimer" class="d-inline js-confirm-delete-note"
                                               data-description="<?= htmlspecialchars($noteDescription, ENT_QUOTES, 'UTF-8') ?>">
                                             <?= $csrfField ?><?= \app\Utils\FormSubmission::field() ?>
-                                            <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Mettre à la corbeille</button>
                                         </form>
                                     </div>
                                 </td>
@@ -97,7 +97,7 @@ $canManageNotes = $canManageNotes ?? false;
     document.querySelectorAll('.js-confirm-delete-note').forEach(function (form) {
         form.addEventListener('submit', function (event) {
             const description = form.dataset.description || 'cette note';
-            if (!window.confirm('Confirmer la suppression de la note de ' + description + ' ?')) {
+            if (!window.confirm('Déplacer la note de ' + description + ' dans la corbeille ?')) {
                 event.preventDefault();
             }
         });

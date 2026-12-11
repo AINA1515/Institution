@@ -217,7 +217,7 @@ Contexte du niveau 2 : vente de livres avec réservation seulement. Le client r�
 
 - [x] Écran de la corbeille avec les éléments supprimés (`deleted_at` rempli)
 - [x] Restauration d'un élément depuis la corbeille
-- [ ] Suppression définitive depuis la corbeille réservée à l'administrateur
+- [x] Suppression définitive depuis la corbeille réservée à l'administrateur
 - [ ] Restauration et suppression définitive enregistrées dans le journal d'audit
 - [ ] Règles appliquées aux données liées lors d'une restauration
 - [ ] Décision documentée sur le vidage automatique de la corbeille

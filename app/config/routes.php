@@ -88,6 +88,9 @@ $router->group('', function (Router $router) use ($app) {
     $router->post('/admin/corbeille/@type/@id/restaurer', function ($type, $id) use ($app) {
         (new CorbeilleController($app))->restore($type, $id);
     });
+    $router->post('/admin/corbeille/@type/@id/supprimer-definitivement', function ($type, $id) use ($app) {
+        (new CorbeilleController($app))->deletePermanently($type, $id);
+    });
 
     // ---------------------------------------------------------------
     // Pages scolaires (personne, rôle, classes, matières...)

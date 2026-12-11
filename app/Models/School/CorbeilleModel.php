@@ -10,6 +10,17 @@ use DomainException;
 /** Lecture des éléments marqués pour suppression logique. */
 final class CorbeilleModel
 {
+    /** @var array<string,array{string,string}> */
+    private const ENTITIES = [
+        'personne' => ['personne', 'id_personne'],
+        'classe' => ['classe', 'id_classe'],
+        'matiere' => ['matiere', 'id_matiere'],
+        'note' => ['note', 'id_note'],
+        'emploi_du_temps' => ['emploidutemps', 'id_emploi'],
+        'categorie' => ['categorie', 'id_categorie'],
+        'produit' => ['produit', 'id_produit'],
+    ];
+
     private PDO $db;
 
     public function __construct(?PDO $db = null)
@@ -54,22 +65,28 @@ final class CorbeilleModel
 
     public function restore(string $entityType, int $entityId): bool
     {
-        $entities = [
-            'personne' => ['personne', 'id_personne'],
-            'classe' => ['classe', 'id_classe'],
-            'matiere' => ['matiere', 'id_matiere'],
-            'note' => ['note', 'id_note'],
-            'emploi_du_temps' => ['emploidutemps', 'id_emploi'],
-            'categorie' => ['categorie', 'id_categorie'],
-            'produit' => ['produit', 'id_produit'],
-        ];
-        if ($entityId <= 0 || !isset($entities[$entityType])) {
+        if ($entityId <= 0 || !isset(self::ENTITIES[$entityType])) {
             throw new DomainException('Cet élément ne peut pas être restauré.');
         }
 
-        [$table, $idColumn] = $entities[$entityType];
+        [$table, $idColumn] = self::ENTITIES[$entityType];
         $stmt = $this->db->prepare(
             'UPDATE ' . $table . ' SET deleted_at = NULL WHERE ' . $idColumn . ' = :id AND deleted_at IS NOT NULL'
+        );
+        $stmt->execute([':id' => $entityId]);
+
+        return $stmt->rowCount() === 1;
+    }
+
+    public function deletePermanently(string $entityType, int $entityId): bool
+    {
+        if ($entityId <= 0 || !isset(self::ENTITIES[$entityType])) {
+            throw new DomainException('Cet élément ne peut pas être supprimé définitivement.');
+        }
+
+        [$table, $idColumn] = self::ENTITIES[$entityType];
+        $stmt = $this->db->prepare(
+            'DELETE FROM ' . $table . ' WHERE ' . $idColumn . ' = :id AND deleted_at IS NOT NULL'
         );
         $stmt->execute([':id' => $entityId]);
 

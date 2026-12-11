@@ -215,8 +215,8 @@ Contexte du niveau 2 : vente de livres avec réservation seulement. Le client r�
 
 ## Étape 26 : Niveau 3, partie 2 — Corbeille et restauration
 
-- [ ] Écran de la corbeille avec les éléments supprimés (`deleted_at` rempli)
-- [ ] Restauration d'un élément depuis la corbeille
+- [x] Écran de la corbeille avec les éléments supprimés (`deleted_at` rempli)
+- [x] Restauration d'un élément depuis la corbeille
 - [ ] Suppression définitive depuis la corbeille réservée à l'administrateur
 - [ ] Restauration et suppression définitive enregistrées dans le journal d'audit
 - [ ] Règles appliquées aux données liées lors d'une restauration

@@ -76,6 +76,7 @@ return [
 	 **************************************/
 	'app' => [
 		'name' => 'Ecole Flight',
+		'low_stock_threshold' => 5,
 		'url'  => getenv('APP_URL') ?: 'http://localhost:8000',
 		'env'  => getenv('APP_ENV') ?: 'development',
 	],

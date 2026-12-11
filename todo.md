@@ -212,3 +212,74 @@ Contexte du niveau 2 : vente de livres avec réservation seulement. Le client r�
 - [ ] Contraste vérifié avec un outil, noter la valeur
 - [x] Affichage correct sur téléphone
 - [x] Parcours "réserver un livre" testé auprès d'une personne extérieure au binôme, remarques notées
+
+## Étape 26 : Niveau 3, partie 2 — Corbeille et restauration
+
+- [ ] Écran de la corbeille avec les éléments supprimés (`deleted_at` rempli)
+- [ ] Restauration d'un élément depuis la corbeille
+- [ ] Suppression définitive depuis la corbeille réservée à l'administrateur
+- [ ] Restauration et suppression définitive enregistrées dans le journal d'audit
+- [ ] Règles appliquées aux données liées lors d'une restauration
+- [ ] Décision documentée sur le vidage automatique de la corbeille
+
+## Étape 27 : Niveau 3, partie 2 — Alertes du tableau de bord
+
+- [x] Alerte de stock bas pour les livres avec seuil configurable
+- [ ] Alerte de commandes en retard
+- [ ] Alertes affichées avec un texte et une icône, pas uniquement avec une couleur
+- [ ] Lien de chaque alerte vers la liste correspondante déjà filtrée
+- [x] Calcul du stock faible réalisé par requête SQL côté base
+- [x] Seuil modifiable depuis le tableau de bord administrateur
+
+**Règle actuelle :** un livre est considéré en stock faible lorsque son stock est inférieur ou égal au seuil choisi. Le seuil par défaut est de 5 exemplaires.
+
+**Requête SQL actuelle :**
+
+```sql
+SELECT id_produit, titre, auteur, stock
+FROM produit
+WHERE stock <= :threshold
+ORDER BY stock ASC, titre ASC;
+```
+
+## Étape 28 : Niveau 3, partie 2 — Préférences utilisateur
+
+- [ ] Table des préférences utilisateur ajoutée au schéma
+- [ ] Choix de la langue avec au moins deux langues
+- [ ] Activation et désactivation des notifications
+- [ ] Préférences enregistrées côté serveur
+- [ ] Préférences conservées après déconnexion et reconnexion depuis un autre navigateur
+- [ ] Organisation des traductions documentée
+
+## Étape 29 : Niveau 3, partie 2 — Perte de connexion
+
+- [ ] Message clair lorsqu'une requête échoue à cause du réseau
+- [ ] Données du formulaire conservées après l'échec
+- [ ] Bouton pour réessayer
+- [ ] Détection de l'état en ligne ou hors ligne
+- [ ] Aucun doublon créé lors d'une nouvelle tentative
+- [ ] Test réalisé avec une coupure réseau simulée
+
+## Étape 30 : Niveau 3, partie 2 — Contrôle qualité final
+
+- [ ] Aucun secret dans le dépôt Git
+- [ ] Droits vérifiés sur toutes les routes
+- [ ] Base SQLite recréée de zéro sans erreur
+- [ ] Parcours principaux testés sur téléphone et ordinateur
+- [ ] Fonctions non terminées documentées dans le README
+- [ ] Tests automatisés ajoutés pour les parcours critiques si possible
+
+## Étape 31 : Niveau 3, partie 2 — Jalon final
+
+- [ ] Dépôt Git propre et historique lisible
+- [ ] README à jour
+- [ ] `schema.sql` et les seeds à jour
+- [ ] Note de recherche complète
+- [ ] Réinitialisation de mot de passe testée
+- [ ] Vérification d'e-mail testée
+- [ ] Historique des changements de statut testé
+- [ ] Suppression, corbeille et restauration testées
+- [x] Alerte de stock bas présentée depuis le tableau de bord
+- [ ] Préférences et changement de langue testés
+- [ ] Journal d'audit consulté par un administrateur
+- [ ] Perte de connexion simulée pendant l'envoi d'un formulaire

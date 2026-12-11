@@ -147,17 +147,20 @@ final class ProfileController extends Controller
         $data = $this->app->request()->data->getData();
         if (FormSubmission::validate($data) === false) {
             Flash::set('error', 'Votre session a expiré.');
-            $this->app->redirect('/profil/' . $personId . '/mot-de-passe'); return;
+            $this->app->redirect('/profil/' . $personId . '/mot-de-passe');
+            return;
         }
         $new = (string) ($data['new_password'] ?? '');
         $confirm = (string) ($data['new_password_confirm'] ?? '');
         $errors = Validator::passwordErrors($new);
         if ($new !== $confirm) $errors[] = 'Les nouveaux mots de passe ne correspondent pas.';
         if ($errors !== []) {
-            $this->render('change_password', ['personId' => $personId, 'errors' => $errors]); return;
+            $this->render('change_password', ['personId' => $personId, 'errors' => $errors]);
+            return;
         }
         if (!$this->personnes()->changePassword($personId, (string) ($data['current_password'] ?? ''), $new)) {
-            $this->render('change_password', ['personId' => $personId, 'errors' => ['L’ancien mot de passe est incorrect.']]); return;
+            $this->render('change_password', ['personId' => $personId, 'errors' => ['L’ancien mot de passe est incorrect.']]);
+            return;
         }
         Flash::set('success', 'Mot de passe modifié avec succès.');
         $this->app->redirect('/profil/' . $personId);

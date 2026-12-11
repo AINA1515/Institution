@@ -9,6 +9,7 @@ $items = (array) ($pagination['items'] ?? []);
     <div>
         <h1 class="h4 mb-1">Corbeille</h1>
         <p class="text-muted mb-0"><?= (int) ($pagination['total'] ?? 0) ?> élément(s) placé(s) dans la corbeille</p>
+        <p class="small text-muted mb-0">Les éléments liés ne sont pas restaurés automatiquement. Restaurez d’abord leurs éléments parents.</p>
     </div>
     <a class="btn btn-outline-secondary btn-sm" href="/tableau-de-bord">Retour au tableau de bord</a>
 </div>

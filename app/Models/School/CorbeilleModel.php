@@ -70,12 +70,80 @@ final class CorbeilleModel
         }
 
         [$table, $idColumn] = self::ENTITIES[$entityType];
+        $exists = $this->db->prepare(
+            'SELECT 1 FROM ' . $table . ' WHERE ' . $idColumn . ' = :id AND deleted_at IS NOT NULL'
+        );
+        $exists->execute([':id' => $entityId]);
+        if ($exists->fetchColumn() === false) {
+            return false;
+        }
+
+        $this->assertRestoreDependencies($entityType, $entityId);
         $stmt = $this->db->prepare(
             'UPDATE ' . $table . ' SET deleted_at = NULL WHERE ' . $idColumn . ' = :id AND deleted_at IS NOT NULL'
         );
         $stmt->execute([':id' => $entityId]);
 
         return $stmt->rowCount() === 1;
+    }
+
+    /** Les éléments liés restent dans leur état; les parents doivent d'abord être actifs. */
+    private function assertRestoreDependencies(string $entityType, int $entityId): void
+    {
+        $dependencyQuery = match ($entityType) {
+            'classe' => [
+                'SELECT 1 FROM classe c
+                 LEFT JOIN personne d ON d.id_personne = c.id_direction
+                 LEFT JOIN personne p ON p.id_personne = c.id_prof_principal
+                 WHERE c.id_classe = :id AND (
+                    (c.id_direction IS NOT NULL AND (d.id_personne IS NULL OR d.deleted_at IS NOT NULL))
+                    OR (c.id_prof_principal IS NOT NULL AND (p.id_personne IS NULL OR p.deleted_at IS NOT NULL))
+                 ) LIMIT 1',
+                'Restaurez d’abord les personnes associées à cette classe.',
+            ],
+            'note' => [
+                'SELECT 1 FROM note n
+                 LEFT JOIN personne p ON p.id_personne = n.id_personne
+                 LEFT JOIN matiere m ON m.id_matiere = n.id_matiere
+                 WHERE n.id_note = :id AND (
+                    p.id_personne IS NULL OR p.deleted_at IS NOT NULL
+                    OR m.id_matiere IS NULL OR m.deleted_at IS NOT NULL
+                 ) LIMIT 1',
+                'Restaurez d’abord l’élève et la matière liés à cette note.',
+            ],
+            'emploi_du_temps' => [
+                'SELECT 1 FROM emploidutemps e
+                 LEFT JOIN classe c ON c.id_classe = e.id_classe
+                 LEFT JOIN matiere m ON m.id_matiere = e.id_matiere
+                 LEFT JOIN personne p ON p.id_personne = e.id_prof
+                 WHERE e.id_emploi = :id AND (
+                    c.id_classe IS NULL OR c.deleted_at IS NOT NULL
+                    OR m.id_matiere IS NULL OR m.deleted_at IS NOT NULL
+                    OR p.id_personne IS NULL OR p.deleted_at IS NOT NULL
+                 ) LIMIT 1',
+                'Restaurez d’abord la classe, la matière et le professeur liés à cet emploi du temps.',
+            ],
+            'produit' => [
+                'SELECT 1 FROM produit p
+                 LEFT JOIN categorie c ON c.id_categorie = p.id_categorie
+                 WHERE p.id_produit = :id
+                   AND (c.id_categorie IS NULL OR c.deleted_at IS NOT NULL)
+                 LIMIT 1',
+                'Restaurez d’abord la catégorie liée à ce livre.',
+            ],
+            default => null,
+        };
+
+        if ($dependencyQuery === null) {
+            return;
+        }
+
+        [$sql, $message] = $dependencyQuery;
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([':id' => $entityId]);
+        if ($stmt->fetchColumn() !== false) {
+            throw new DomainException($message);
+        }
     }
 
     /** @return array{entity_type:string,entity_id:int,label:string,deleted_at:string}|null */

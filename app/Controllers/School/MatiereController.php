@@ -104,7 +104,8 @@ final class MatiereController extends Controller
 
         $matiereId = (int) $id;
         $model = new MatiereModel($this->app->db());
-        if ($model->find($matiereId) === null) {
+        $matiere = $model->find($matiereId);
+        if ($matiere === null) {
             $this->notFound('Cette matière n’existe pas.');
             return;
         }
@@ -117,18 +118,17 @@ final class MatiereController extends Controller
 
         try {
             if ($model->delete($matiereId)) {
-                $this->auditEvent($admin, 'delete.definitive', 'matiere', $matiereId, [
-                    'deletion_type' => 'definitive',
+                $this->auditEvent($admin, 'delete.logical', 'matiere', $matiereId, [
+                    'deletion_type' => 'logique',
                     'code' => (string) ($matiere['code'] ?? ''),
                     'nom' => (string) ($matiere['nom'] ?? ''),
-                    'cascade' => 'notes, affectations et cours liés',
                 ]);
-                Flash::set('success', 'Matière supprimée ainsi que ses notes, affectations et cours liés.');
+                Flash::set('success', 'Matière déplacée dans la corbeille.');
             } else {
                 Flash::set('error', 'La suppression de la matière a échoué.');
             }
         } catch (PDOException $e) {
-            Flash::set('error', 'La matière n’a pas pu être supprimée.');
+            Flash::set('error', 'La matière n’a pas pu être déplacée dans la corbeille.');
         }
         $this->app->redirect('/matieres');
     }

@@ -14,9 +14,9 @@ final class CategorieController extends Controller {
   if(FormSubmission::validate($d)){
    try{
     $model=new CategorieModel($this->app->db());$categoryId=(int)$id;$category=$model->find($categoryId);$ok=$model->delete($categoryId);
-    if($ok){$this->auditEvent($admin,'delete.definitive','categorie',$categoryId,['deletion_type'=>'definitive','nom'=>(string)($category['nom']??'')]);}
-    Flash::set($ok?'success':'error',$ok?'Catégorie supprimée.':'Catégorie inexistante.');
-   }catch(PDOException $e){Flash::set('error','Impossible : cette catégorie contient encore des livres.');}
+    if($ok){$this->auditEvent($admin,'delete.logical','categorie',$categoryId,['deletion_type'=>'logique','nom'=>(string)($category['nom']??'')]);}
+    Flash::set($ok?'success':'error',$ok?'Catégorie déplacée dans la corbeille.':'Catégorie inexistante.');
+   }catch(PDOException $e){Flash::set('error','Impossible de déplacer cette catégorie dans la corbeille.');}
   }
   $this->app->redirect('/categories');
  }

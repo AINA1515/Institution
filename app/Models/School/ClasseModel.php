@@ -20,12 +20,16 @@ class ClasseModel
 
     public function countAll(): int
     {
-        return (int) $this->db->query('SELECT COUNT(*) FROM classe')->fetchColumn();
+        return (int) $this->db->query('SELECT COUNT(*) FROM classe WHERE deleted_at IS NULL')->fetchColumn();
     }
 
     public function countForPersonne(int $personneId): int
     {
-        $stmt = $this->db->prepare('SELECT COUNT(*) FROM personne_classe WHERE id_personne = :id');
+        $stmt = $this->db->prepare(
+            'SELECT COUNT(*) FROM personne_classe pc
+             INNER JOIN classe c ON c.id_classe = pc.id_classe
+             WHERE pc.id_personne = :id AND c.deleted_at IS NULL'
+        );
         $stmt->execute([':id' => $personneId]);
 
         return (int) $stmt->fetchColumn();
@@ -44,10 +48,13 @@ class ClasseModel
                     c.id_direction, c.id_prof_principal,
                     d.prenom AS direction_prenom, d.nom AS direction_nom,
                     pp.prenom AS prof_prenom, pp.nom AS prof_nom,
-                    (SELECT COUNT(*) FROM personne_classe pc WHERE pc.id_classe = c.id_classe) AS nb_eleves
+                    (SELECT COUNT(*) FROM personne_classe pc
+                     INNER JOIN personne p ON p.id_personne = pc.id_personne
+                     WHERE pc.id_classe = c.id_classe AND p.deleted_at IS NULL) AS nb_eleves
              FROM classe c
-             LEFT JOIN personne d ON d.id_personne = c.id_direction
-             LEFT JOIN personne pp ON pp.id_personne = c.id_prof_principal
+             LEFT JOIN personne d ON d.id_personne = c.id_direction AND d.deleted_at IS NULL
+             LEFT JOIN personne pp ON pp.id_personne = c.id_prof_principal AND pp.deleted_at IS NULL
+             WHERE c.deleted_at IS NULL
              ORDER BY c.id_classe'
         );
 
@@ -64,11 +71,13 @@ class ClasseModel
                     c.id_direction, c.id_prof_principal,
                     d.prenom AS direction_prenom, d.nom AS direction_nom,
                     pp.prenom AS prof_prenom, pp.nom AS prof_nom,
-                    (SELECT COUNT(*) FROM personne_classe pc WHERE pc.id_classe = c.id_classe) AS nb_eleves
+                    (SELECT COUNT(*) FROM personne_classe pc
+                     INNER JOIN personne p ON p.id_personne = pc.id_personne
+                     WHERE pc.id_classe = c.id_classe AND p.deleted_at IS NULL) AS nb_eleves
              FROM classe c
-             LEFT JOIN personne d ON d.id_personne = c.id_direction
-             LEFT JOIN personne pp ON pp.id_personne = c.id_prof_principal
-             WHERE c.id_classe = :id
+             LEFT JOIN personne d ON d.id_personne = c.id_direction AND d.deleted_at IS NULL
+             LEFT JOIN personne pp ON pp.id_personne = c.id_prof_principal AND pp.deleted_at IS NULL
+             WHERE c.id_classe = :id AND c.deleted_at IS NULL
              LIMIT 1'
         );
         $stmt->execute([':id' => $id]);
@@ -88,7 +97,7 @@ class ClasseModel
             'SELECT p.id_personne, p.email, p.nom, p.prenom, p.matricule
              FROM personne p
              INNER JOIN personne_classe pc ON pc.id_personne = p.id_personne
-             WHERE pc.id_classe = :id AND p.email_verified_at IS NOT NULL
+             WHERE pc.id_classe = :id AND p.email_verified_at IS NOT NULL AND p.deleted_at IS NULL
              ORDER BY p.nom, p.prenom'
         );
         $stmt->execute([':id' => $classeId]);
@@ -112,7 +121,7 @@ class ClasseModel
                     cm.heures_semaine
              FROM matiere m
              INNER JOIN classe_matiere cm ON cm.id_matiere = m.id_matiere
-             WHERE cm.id_classe = :id
+             WHERE cm.id_classe = :id AND m.deleted_at IS NULL
              ORDER BY m.nom'
         );
         $stmt->execute([':id' => $classeId]);
@@ -138,6 +147,7 @@ class ClasseModel
              INNER JOIN personne_classe pc ON pc.id_classe = c.id_classe
              INNER JOIN personne p ON p.id_personne = pc.id_personne
              WHERE pc.id_personne = :id AND p.email_verified_at IS NOT NULL
+               AND p.deleted_at IS NULL AND c.deleted_at IS NULL
              ORDER BY c.nom_classe'
         );
         $stmt->execute([':id' => $personneId]);
@@ -166,17 +176,19 @@ class ClasseModel
         $params[':id'] = $id;
         $stmt = $this->db->prepare(
             'UPDATE classe SET nom_classe = :nom, niveau = :niveau, annee_scolaire = :annee,
-             id_direction = :direction, id_prof_principal = :prof WHERE id_classe = :id'
+             id_direction = :direction, id_prof_principal = :prof WHERE id_classe = :id AND deleted_at IS NULL'
         );
         $stmt->execute($params);
 
         return true;
     }
 
-    /** Supprime une classe et ses liaisons, matières et créneaux associés. */
+    /** Place une classe dans la corbeille sans supprimer ses données liées. */
     public function delete(int $id): bool
     {
-        $stmt = $this->db->prepare('DELETE FROM classe WHERE id_classe = :id');
+        $stmt = $this->db->prepare(
+            'UPDATE classe SET deleted_at = CURRENT_TIMESTAMP WHERE id_classe = :id AND deleted_at IS NULL'
+        );
         $stmt->execute([':id' => $id]);
 
         return $stmt->rowCount() > 0;

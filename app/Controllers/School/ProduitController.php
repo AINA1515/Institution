@@ -13,8 +13,8 @@ final class ProduitController extends Controller {
   $d=$this->app->request()->data->getData();
   if(FormSubmission::validate($d)){
    $model=new ProduitModel($this->app->db());$productId=(int)$id;$product=$model->find($productId);$deleted=$model->delete($productId);
-   if($deleted){$this->auditEvent($admin,'delete.definitive','produit',$productId,['deletion_type'=>'definitive','titre'=>(string)($product['titre']??''),'auteur'=>(string)($product['auteur']??'')]);}
-   Flash::set($deleted?'success':'error',$deleted?'Livre supprimé.':'Ce livre n’existe pas.');
+   if($deleted){$this->auditEvent($admin,'delete.logical','produit',$productId,['deletion_type'=>'logique','titre'=>(string)($product['titre']??''),'auteur'=>(string)($product['auteur']??'')]);}
+   Flash::set($deleted?'success':'error',$deleted?'Livre déplacé dans la corbeille.':'Ce livre n’existe pas.');
   }
   $this->app->redirect('/livres');
  }

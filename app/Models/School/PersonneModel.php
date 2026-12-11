@@ -39,7 +39,7 @@ class PersonneModel
 
     public function findById(int $id): ?array
     {
-        $stmt = $this->db->prepare('SELECT * FROM personne WHERE id_personne = :id LIMIT 1');
+        $stmt = $this->db->prepare('SELECT * FROM personne WHERE id_personne = :id AND deleted_at IS NULL LIMIT 1');
         $stmt->execute([':id' => $id]);
         $personne = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -58,7 +58,7 @@ class PersonneModel
             'SELECT id_personne, email, nom, prenom, telephone, adresse, matricule,
                     poste, specialite, date_naissance, sexe, date_inscription, email_verified_at
              FROM personne
-             WHERE id_personne = :id
+             WHERE id_personne = :id AND deleted_at IS NULL
              LIMIT 1'
         );
         $stmt->execute([':id' => $id]);
@@ -92,8 +92,9 @@ class PersonneModel
                 LEFT JOIN role r ON r.id_role = rp.id_role';
 
         $params = [];
+        $sql .= ' WHERE p.deleted_at IS NULL';
         if ($roleCode !== null) {
-            $sql .= ' WHERE p.id_personne IN (
+            $sql .= ' AND p.id_personne IN (
                           SELECT rp2.id_personne
                           FROM role_personne rp2
                           INNER JOIN role r2 ON r2.id_role = rp2.id_role
@@ -237,7 +238,7 @@ class PersonneModel
             'UPDATE personne SET nom = :nom, prenom = :prenom,
              telephone = :telephone, date_naissance = :date_naissance, sexe = :sexe,
              adresse = :adresse, matricule = :matricule, date_inscription = :date_inscription,
-             updated_at = :now WHERE id_personne = :id'
+             updated_at = :now WHERE id_personne = :id AND deleted_at IS NULL'
         );
         $stmt->execute([
             ':nom' => trim((string) $fields['nom']),
@@ -253,16 +254,23 @@ class PersonneModel
         return true;
     }
 
-    /** Supprime un élève et toutes ses données liées par les clés étrangères. */
+    /** Place un élève dans la corbeille sans supprimer ses données liées. */
     public function deleteStudent(int $id): bool
     {
         $stmt = $this->db->prepare(
-            "DELETE FROM personne
-             WHERE id_personne = :id
+            "UPDATE personne
+             SET deleted_at = CURRENT_TIMESTAMP, session_version = session_version + 1,
+                 updated_at = CURRENT_TIMESTAMP
+             WHERE id_personne = :id AND deleted_at IS NULL
              AND id_personne IN (
                  SELECT rp.id_personne FROM role_personne rp
                  INNER JOIN role r ON r.id_role = rp.id_role
                  WHERE r.code = 'eleve'
+             )
+             AND id_personne NOT IN (
+                 SELECT rp.id_personne FROM role_personne rp
+                 INNER JOIN role r ON r.id_role = rp.id_role
+                 WHERE r.code = 'admin'
              )"
         );
         $stmt->execute([':id' => $id]);
@@ -373,7 +381,9 @@ class PersonneModel
     {
         $stmt = $this->db->prepare(
             'SELECT COUNT(*) FROM role_personne rp
-             INNER JOIN role r ON r.id_role = rp.id_role WHERE r.code = :code'
+             INNER JOIN role r ON r.id_role = rp.id_role
+             INNER JOIN personne p ON p.id_personne = rp.id_personne
+             WHERE r.code = :code AND p.deleted_at IS NULL'
         );
         $stmt->execute([':code' => $roleCode]);
 
@@ -382,58 +392,20 @@ class PersonneModel
 
     public function countAll(): int
     {
-        return (int) $this->db->query('SELECT COUNT(*) FROM personne')->fetchColumn();
+        return (int) $this->db->query('SELECT COUNT(*) FROM personne WHERE deleted_at IS NULL')->fetchColumn();
     }
 
     public function delete(int $id): bool
     {
-        $this->db->beginTransaction();
+        $stmt = $this->db->prepare(
+            'UPDATE personne SET deleted_at = CURRENT_TIMESTAMP,
+                                 session_version = session_version + 1,
+                                 updated_at = CURRENT_TIMESTAMP
+             WHERE id_personne = :id AND deleted_at IS NULL'
+        );
+        $stmt->execute([':id' => $id]);
 
-        try {
-            // Supprime explicitement les dépendances avant le compte. Les
-            // relations sont aussi déclarées en cascade dans les migrations,
-            // mais ce nettoyage protège les bases créées avec un ancien schéma.
-            foreach ([
-                'note',
-                'personne_classe',
-                'personne_matiere',
-                'emploidutemps',
-                'role_personne',
-                'email_verification_tokens',
-                'password_reset_tokens',
-            ] as $table) {
-                $stmt = $this->db->prepare('DELETE FROM ' . $table . ' WHERE id_personne = :id');
-                $stmt->execute([':id' => $id]);
-            }
-
-            $stmt = $this->db->prepare(
-                'UPDATE revoked_tokens SET id_personne = NULL WHERE id_personne = :id'
-            );
-            $stmt->execute([':id' => $id]);
-
-            // Les classes gardent leur existence, mais perdent la personne
-            // référencée comme direction ou professeur principal.
-            $stmt = $this->db->prepare(
-                'UPDATE classe SET id_direction = NULL WHERE id_direction = :id'
-            );
-            $stmt->execute([':id' => $id]);
-            $stmt = $this->db->prepare(
-                'UPDATE classe SET id_prof_principal = NULL WHERE id_prof_principal = :id'
-            );
-            $stmt->execute([':id' => $id]);
-
-            $stmt = $this->db->prepare('DELETE FROM personne WHERE id_personne = :id');
-            $stmt->execute([':id' => $id]);
-            $deleted = $stmt->rowCount() > 0;
-            $this->db->commit();
-
-            return $deleted;
-        } catch (Throwable $e) {
-            if ($this->db->inTransaction()) {
-                $this->db->rollBack();
-            }
-            throw $e;
-        }
+        return $stmt->rowCount() === 1;
     }
 
     public function markEmailVerified(int $id): void

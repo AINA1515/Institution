@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace app\Models\School;
 
 use PDO;
-use Throwable;
 
 /**
  * Accès aux matières, aux professeurs qui les enseignent et aux classes
@@ -22,12 +21,16 @@ class MatiereModel
 
     public function countAll(): int
     {
-        return (int) $this->db->query('SELECT COUNT(*) FROM matiere')->fetchColumn();
+        return (int) $this->db->query('SELECT COUNT(*) FROM matiere WHERE deleted_at IS NULL')->fetchColumn();
     }
 
     public function countForPersonne(int $personneId): int
     {
-        $stmt = $this->db->prepare('SELECT COUNT(*) FROM personne_matiere WHERE id_personne = :id');
+        $stmt = $this->db->prepare(
+            'SELECT COUNT(*) FROM personne_matiere pm
+             INNER JOIN matiere m ON m.id_matiere = pm.id_matiere
+             WHERE pm.id_personne = :id AND m.deleted_at IS NULL'
+        );
         $stmt->execute([':id' => $personneId]);
 
         return (int) $stmt->fetchColumn();
@@ -40,9 +43,14 @@ class MatiereModel
     {
         $stmt = $this->db->query(
             'SELECT m.id_matiere, m.code, m.nom, m.coefficient, m.volume_horaire,
-                    (SELECT COUNT(*) FROM personne_matiere pm WHERE pm.id_matiere = m.id_matiere) AS nb_profs,
-                    (SELECT COUNT(*) FROM classe_matiere cm WHERE cm.id_matiere = m.id_matiere) AS nb_classes
+                    (SELECT COUNT(*) FROM personne_matiere pm
+                     INNER JOIN personne p ON p.id_personne = pm.id_personne
+                     WHERE pm.id_matiere = m.id_matiere AND p.deleted_at IS NULL) AS nb_profs,
+                    (SELECT COUNT(*) FROM classe_matiere cm
+                     INNER JOIN classe c ON c.id_classe = cm.id_classe
+                     WHERE cm.id_matiere = m.id_matiere AND c.deleted_at IS NULL) AS nb_classes
              FROM matiere m
+             WHERE m.deleted_at IS NULL
              ORDER BY m.nom'
         );
 
@@ -56,10 +64,14 @@ class MatiereModel
     {
         $stmt = $this->db->prepare(
             'SELECT m.id_matiere, m.code, m.nom, m.coefficient, m.volume_horaire,
-                    (SELECT COUNT(*) FROM personne_matiere pm WHERE pm.id_matiere = m.id_matiere) AS nb_profs,
-                    (SELECT COUNT(*) FROM classe_matiere cm WHERE cm.id_matiere = m.id_matiere) AS nb_classes
+                    (SELECT COUNT(*) FROM personne_matiere pm
+                     INNER JOIN personne p ON p.id_personne = pm.id_personne
+                     WHERE pm.id_matiere = m.id_matiere AND p.deleted_at IS NULL) AS nb_profs,
+                    (SELECT COUNT(*) FROM classe_matiere cm
+                     INNER JOIN classe c ON c.id_classe = cm.id_classe
+                     WHERE cm.id_matiere = m.id_matiere AND c.deleted_at IS NULL) AS nb_classes
              FROM matiere m
-             WHERE m.id_matiere = :id
+             WHERE m.id_matiere = :id AND m.deleted_at IS NULL
              LIMIT 1'
         );
         $stmt->execute([':id' => $id]);
@@ -79,7 +91,7 @@ class MatiereModel
             'SELECT p.id_personne, p.email, p.nom, p.prenom
              FROM personne p
              INNER JOIN personne_matiere pm ON pm.id_personne = p.id_personne
-             WHERE pm.id_matiere = :id
+             WHERE pm.id_matiere = :id AND p.deleted_at IS NULL
              ORDER BY p.nom, p.prenom'
         );
         $stmt->execute([':id' => $matiereId]);
@@ -102,7 +114,7 @@ class MatiereModel
             'SELECT c.id_classe, c.nom_classe, c.niveau, c.annee_scolaire, cm.heures_semaine
              FROM classe c
              INNER JOIN classe_matiere cm ON cm.id_classe = c.id_classe
-             WHERE cm.id_matiere = :id
+             WHERE cm.id_matiere = :id AND c.deleted_at IS NULL
              ORDER BY c.nom_classe'
         );
         $stmt->execute([':id' => $matiereId]);
@@ -126,7 +138,7 @@ class MatiereModel
             'SELECT m.id_matiere, m.code, m.nom, m.coefficient, m.volume_horaire
              FROM matiere m
              INNER JOIN personne_matiere pm ON pm.id_matiere = m.id_matiere
-             WHERE pm.id_personne = :id
+             WHERE pm.id_personne = :id AND m.deleted_at IS NULL
              ORDER BY m.nom'
         );
         $stmt->execute([':id' => $personneId]);
@@ -159,7 +171,7 @@ class MatiereModel
         $stmt = $this->db->prepare(
             'UPDATE matiere SET code = :code, nom = :nom, coefficient = :coefficient,
                                 volume_horaire = :volume_horaire
-             WHERE id_matiere = :id'
+             WHERE id_matiere = :id AND deleted_at IS NULL'
         );
         $stmt->execute([
             ':code' => $data['code'], ':nom' => $data['nom'],
@@ -172,28 +184,12 @@ class MatiereModel
 
     public function delete(int $id): bool
     {
-        $this->db->beginTransaction();
+        $stmt = $this->db->prepare(
+            'UPDATE matiere SET deleted_at = CURRENT_TIMESTAMP WHERE id_matiere = :id AND deleted_at IS NULL'
+        );
+        $stmt->execute([':id' => $id]);
 
-        try {
-            // Nettoie d'abord les données liées afin que la suppression reste
-            // valide même si la base utilise encore un schéma sans cascade.
-            foreach (['note', 'classe_matiere', 'personne_matiere', 'emploidutemps'] as $table) {
-                $stmt = $this->db->prepare('DELETE FROM ' . $table . ' WHERE id_matiere = :id');
-                $stmt->execute([':id' => $id]);
-            }
-
-            $stmt = $this->db->prepare('DELETE FROM matiere WHERE id_matiere = :id');
-            $stmt->execute([':id' => $id]);
-            $deleted = $stmt->rowCount() > 0;
-            $this->db->commit();
-
-            return $deleted;
-        } catch (Throwable $e) {
-            if ($this->db->inTransaction()) {
-                $this->db->rollBack();
-            }
-            throw $e;
-        }
+        return $stmt->rowCount() === 1;
     }
 
     /**

@@ -197,13 +197,13 @@ final class UserController extends Controller
         } elseif (in_array('admin', $profile['roles'], true) && $people->countWithRole('admin') <= 1) {
             Flash::set('error', 'Impossible de supprimer le dernier administrateur.');
         } elseif ($people->delete($personId)) {
-            $this->auditEvent($admin, 'delete.definitive', 'utilisateur', $personId, [
-                'deletion_type' => 'definitive',
+            $this->auditEvent($admin, 'delete.logical', 'utilisateur', $personId, [
+                'deletion_type' => 'logique',
                 'email' => (string) ($profile['email'] ?? ''),
                 'nom' => trim((string) ($profile['prenom'] ?? '') . ' ' . (string) ($profile['nom'] ?? '')),
                 'roles' => (array) ($profile['roles'] ?? []),
             ]);
-            Flash::set('success', 'Utilisateur supprimé.');
+            Flash::set('success', 'Utilisateur déplacé dans la corbeille.');
         } else {
             Flash::set('error', 'La suppression a échoué.');
         }

@@ -62,6 +62,7 @@ $navClass = static function (string $prefix) use ($currentPath): string {
                                     <?php if ($isAdmin): ?><a href="/utilisateurs">Utilisateurs</a><?php endif; ?>
                                     <a href="/eleves">Élèves</a><a href="/classes">Classes</a><a href="/matieres">Matières</a>
                                     <?php if ($isAdmin): ?><a href="/admin/journal">Journal d’audit</a><?php endif; ?>
+                                    <?php if ($isAdmin): ?><a href="/admin/corbeille">Corbeille</a><?php endif; ?>
                                 </div>
                             </li>
                         <?php endif; ?>

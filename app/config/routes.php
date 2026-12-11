@@ -5,6 +5,7 @@ use app\Controllers\Auth\AuthController;
 use app\Controllers\School\ApiSchoolController;
 use app\Controllers\School\ClasseController;
 use app\Controllers\School\AuditLogController;
+use app\Controllers\School\CorbeilleController;
 use app\Controllers\School\DashboardController;
 use app\Controllers\School\EmploiDuTempsController;
 use app\Controllers\School\MatiereController;
@@ -80,6 +81,15 @@ $router->group('', function (Router $router) use ($app) {
 
     $router->get('/admin/journal', function () use ($app) {
         (new AuditLogController($app))->index();
+    });
+    $router->get('/admin/corbeille', function () use ($app) {
+        (new CorbeilleController($app))->index();
+    });
+    $router->post('/admin/corbeille/@type/@id/restaurer', function ($type, $id) use ($app) {
+        (new CorbeilleController($app))->restore($type, $id);
+    });
+    $router->post('/admin/corbeille/@type/@id/supprimer-definitivement', function ($type, $id) use ($app) {
+        (new CorbeilleController($app))->deletePermanently($type, $id);
     });
 
     // ---------------------------------------------------------------

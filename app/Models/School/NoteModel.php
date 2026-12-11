@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace app\Models\School;
 
 use PDO;
-use Throwable;
 
 /**
  * Accès aux notes, avec le nom de la personne et de la matière.
@@ -25,12 +24,23 @@ class NoteModel
 
     public function countAll(): int
     {
-        return (int) $this->db->query('SELECT COUNT(*) FROM note')->fetchColumn();
+        return (int) $this->db->query(
+            'SELECT COUNT(*) FROM note n
+             INNER JOIN personne p ON p.id_personne = n.id_personne
+             INNER JOIN matiere m ON m.id_matiere = n.id_matiere
+             WHERE n.deleted_at IS NULL AND p.deleted_at IS NULL AND m.deleted_at IS NULL'
+        )->fetchColumn();
     }
 
     public function countForPersonne(int $personneId): int
     {
-        $stmt = $this->db->prepare('SELECT COUNT(*) FROM note WHERE id_personne = :id');
+        $stmt = $this->db->prepare(
+            'SELECT COUNT(*) FROM note n
+             INNER JOIN personne p ON p.id_personne = n.id_personne
+             INNER JOIN matiere m ON m.id_matiere = n.id_matiere
+             WHERE n.id_personne = :id AND n.deleted_at IS NULL
+               AND p.deleted_at IS NULL AND m.deleted_at IS NULL'
+        );
         $stmt->execute([':id' => $personneId]);
 
         return (int) $stmt->fetchColumn();
@@ -52,7 +62,7 @@ class NoteModel
     public function forPersonne(int $personneId): array
     {
         $stmt = $this->db->prepare(
-            $this->baseQuery() . ' WHERE n.id_personne = :id ORDER BY n.date_eval DESC, m.nom'
+            $this->baseQuery() . ' AND n.id_personne = :id ORDER BY n.date_eval DESC, m.nom'
         );
         $stmt->execute([':id' => $personneId]);
 
@@ -73,7 +83,7 @@ class NoteModel
 
         $placeholders = implode(', ', array_fill(0, count($matiereIds), '?'));
         $stmt = $this->db->prepare(
-            $this->baseQuery() . ' WHERE n.id_matiere IN (' . $placeholders . ')
+            $this->baseQuery() . ' AND n.id_matiere IN (' . $placeholders . ')
              ORDER BY n.date_eval DESC, p.nom, p.prenom'
         );
         $stmt->execute(array_values($matiereIds));
@@ -84,7 +94,7 @@ class NoteModel
     /** @return array<string,mixed>|null */
     public function find(int $id): ?array
     {
-        $stmt = $this->db->prepare($this->baseQuery() . ' WHERE n.id_note = :id LIMIT 1');
+        $stmt = $this->db->prepare($this->baseQuery() . ' AND n.id_note = :id LIMIT 1');
         $stmt->execute([':id' => $id]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -112,7 +122,7 @@ class NoteModel
         $stmt = $this->db->prepare(
             'UPDATE note SET id_personne = :id_personne, id_matiere = :id_matiere,
                              valeur = :valeur, type_eval = :type_eval, date_eval = :date_eval
-             WHERE id_note = :id'
+             WHERE id_note = :id AND deleted_at IS NULL'
         );
         $stmt->execute([
             ':id_personne' => $data['id_personne'], ':id_matiere' => $data['id_matiere'],
@@ -123,28 +133,15 @@ class NoteModel
         return $stmt->rowCount() > 0 || $this->find($id) !== null;
     }
 
-    /**
-     * Les notes n'ont pas de tables enfants. La transaction garantit que la
-     * suppression est atomique; leurs FK sont nettoyées par cascade si leur
-     * élève ou matière est supprimé.
-     */
+    /** Place une note dans la corbeille sans supprimer ses références. */
     public function delete(int $id): bool
     {
-        $this->db->beginTransaction();
+        $stmt = $this->db->prepare(
+            'UPDATE note SET deleted_at = CURRENT_TIMESTAMP WHERE id_note = :id AND deleted_at IS NULL'
+        );
+        $stmt->execute([':id' => $id]);
 
-        try {
-            $stmt = $this->db->prepare('DELETE FROM note WHERE id_note = :id');
-            $stmt->execute([':id' => $id]);
-            $deleted = $stmt->rowCount() > 0;
-            $this->db->commit();
-
-            return $deleted;
-        } catch (Throwable $e) {
-            if ($this->db->inTransaction()) {
-                $this->db->rollBack();
-            }
-            throw $e;
-        }
+        return $stmt->rowCount() === 1;
     }
 
     private function baseQuery(): string
@@ -154,7 +151,8 @@ class NoteModel
                        m.code AS matiere_code, m.nom AS matiere_nom
                 FROM note n
                 INNER JOIN personne p ON p.id_personne = n.id_personne
-                INNER JOIN matiere m ON m.id_matiere = n.id_matiere';
+                INNER JOIN matiere m ON m.id_matiere = n.id_matiere
+                WHERE n.deleted_at IS NULL AND p.deleted_at IS NULL AND m.deleted_at IS NULL';
     }
 
     /**

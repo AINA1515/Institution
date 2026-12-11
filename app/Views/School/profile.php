@@ -1,6 +1,8 @@
 <?php
 $title = 'Profil';
 require __DIR__ . '/../Auth/partials/auth_header.php';
+$breadcrumbs = [['label' => 'Tableau de bord', 'url' => '/tableau-de-bord'], ['label' => 'Profil']];
+require __DIR__ . '/partials/breadcrumb.php';
 
 $user = $user ?? [];
 $profile = $profile ?? [];
@@ -31,6 +33,7 @@ $backLabel = $isAdmin ? 'Retour aux utilisateurs' : ($isProf ? 'Retour aux élè
                     </div>
                     <?php if ($canEdit): ?>
                         <a class="btn btn-primary btn-sm" href="/profil/<?= $personId ?>/modifier">Modifier</a>
+                        <a class="btn btn-outline-dark btn-sm" href="/profil/<?= $personId ?>/mot-de-passe">Changer le mot de passe</a>
                     <?php endif; ?>
                 </div>
 

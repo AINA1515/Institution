@@ -1,6 +1,8 @@
 <?php
 $title = 'Détail de la classe';
 require __DIR__ . '/../Auth/partials/auth_header.php';
+$breadcrumbs = [['label' => 'Tableau de bord', 'url' => '/tableau-de-bord'], ['label' => 'Classes', 'url' => '/classes'], ['label' => 'Détail de la classe']];
+require __DIR__ . '/partials/breadcrumb.php';
 
 $classe = $classe ?? [];
 $students = $students ?? [];

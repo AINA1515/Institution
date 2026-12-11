@@ -8,7 +8,7 @@ use app\Models\School\ClasseModel;
 use app\Models\School\EmploiDuTempsModel;
 use app\Services\Auth\AuthorizationService;
 use app\Models\School\PersonneModel;
-use app\Utils\Csrf;
+use app\Utils\FormSubmission;
 use app\Utils\Flash;
 use PDOException;
 
@@ -82,26 +82,29 @@ final class ClasseController extends Controller
     {
         if ($this->requireAdmin() === null) return;
         $data = $this->app->request()->data->getData();
-        if (!Csrf::validate($data['_csrf'] ?? null)) { Flash::set('error', 'Formulaire invalide ou expiré.'); $this->app->redirect('/classes'); return; }
+        if (!FormSubmission::validate($data)) { Flash::set('error', 'Formulaire invalide ou expiré.'); $this->app->redirect('/classes'); return; }
         $deleted = (new ClasseModel($this->app->db()))->delete((int) $id);
         Flash::set($deleted ? 'success' : 'error', $deleted ? 'Classe supprimée ainsi que ses données liées.' : 'Cette classe n’existe pas.');
         $this->app->redirect('/classes');
     }
-    private function form(?array $classe): void
+    private function form(?array $classe, array $errors = []): void
     {
         if ($this->requireAdmin() === null) return;
         $profiles = (new PersonneModel($this->app->db()))->allPublicProfiles();
-        $this->render('classe_form', ['classe' => $classe ?? [], 'edit' => $classe !== null, 'profiles' => $profiles]);
+        $this->render('classe_form', ['classe' => $classe ?? [], 'edit' => $classe !== null, 'profiles' => $profiles, 'errors' => $errors]);
     }
     private function save(?int $id): void
     {
         if ($this->requireAdmin() === null) return;
         $data = $this->app->request()->data->getData();
         $back = $id ? '/classes/' . $id . '/modifier' : '/classes/ajouter';
-        if (!Csrf::validate($data['_csrf'] ?? null)) { Flash::set('error', 'Formulaire invalide ou expiré.'); $this->app->redirect($back); return; }
-        foreach (['nom_classe', 'niveau', 'annee_scolaire'] as $field) if (trim((string) ($data[$field] ?? '')) === '') { Flash::set('error', 'Le nom, le niveau et l’année scolaire sont obligatoires.'); $this->app->redirect($back); return; }
+        if (!FormSubmission::validate($data)) { Flash::set('error', 'Formulaire invalide ou expiré.'); $this->app->redirect($back); return; }
+        $input = $data;
+        $errors = [];
+        foreach (['nom_classe', 'niveau', 'annee_scolaire'] as $field) if (trim((string) ($data[$field] ?? '')) === '') $errors[$field] = 'Ce champ est obligatoire.';
+        if ($errors !== []) { $input['id_classe'] = $id ?? 0; $this->form($input, $errors); return; }
         try { $model = new ClasseModel($this->app->db()); if ($id === null) $model->create($data); else $model->update($id, $data); Flash::set('success', $id === null ? 'Classe ajoutée.' : 'Classe modifiée.'); $this->app->redirect('/classes'); }
-        catch (PDOException $e) { Flash::set('error', 'Cette classe existe déjà pour cette année scolaire.'); $this->app->redirect($back); }
+        catch (PDOException $e) { $input['id_classe'] = $id ?? 0; $this->form($input, ['nom_classe' => 'Cette classe existe déjà pour cette année scolaire.']); }
     }
     private function requireAdmin(): ?array
     {

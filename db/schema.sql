@@ -223,6 +223,7 @@ CREATE TABLE reservation (
     total REAL NOT NULL DEFAULT 0 CHECK (total >= 0),
     date_reservation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     date_limite_retrait TEXT NOT NULL,
+    motif_annulation TEXT CHECK (motif_annulation IS NULL OR motif_annulation IN ('client', 'admin', 'expiration')),
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (id_personne) REFERENCES personne(id_personne) ON DELETE CASCADE ON UPDATE CASCADE

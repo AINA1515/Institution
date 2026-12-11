@@ -2,6 +2,9 @@
 $title = 'Inscription';
 require __DIR__ . '/partials/auth_header.php';
 $old = $old ?? [];
+$messages = (array) ($errors ?? []);
+$emailError = null; $passwordError = null;
+foreach ($messages as $message) { if (str_contains((string) $message, 'e-mail')) $emailError = (string) $message; else $passwordError = isset($passwordError) ? $passwordError . ' ' . $message : (string) $message; }
 ?>
 
 <div class="row justify-content-center">
@@ -14,18 +17,10 @@ $old = $old ?? [];
                     <div class="alert alert-danger" role="alert"><?= htmlspecialchars((string) $error, ENT_QUOTES, 'UTF-8') ?></div>
                 <?php endif; ?>
 
-                <?php if (empty($errors) === false): ?>
-                    <div class="alert alert-danger" role="alert">
-                        <ul class="mb-0 ps-3">
-                            <?php foreach ((array) $errors as $message): ?>
-                                <li><?= htmlspecialchars((string) $message, ENT_QUOTES, 'UTF-8') ?></li>
-                            <?php endforeach; ?>
-                        </ul>
-                    </div>
-                <?php endif; ?>
+                <?php if ($messages !== []): ?><div class="alert alert-danger" role="alert">Veuillez corriger les champs signalés.</div><?php endif; ?>
 
                 <form method="post" action="/inscription" novalidate>
-                    <?= $csrfField ?>
+                    <?= $csrfField ?><?= \app\Utils\FormSubmission::field() ?>
 
                     <div class="mb-3">
                         <label for="nom" class="form-label">Nom (optionnel)</label>
@@ -38,6 +33,7 @@ $old = $old ?? [];
                         <label for="email" class="form-label">Adresse e-mail</label>
                         <input type="email" class="form-control" id="email" name="email" autocomplete="email"
                                value="<?= htmlspecialchars((string) ($old['email'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" required>
+                        <?php if ($emailError !== null): ?><div class="invalid-feedback d-block"><?= htmlspecialchars($emailError, ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
                     </div>
 
                     <div class="mb-3">
@@ -66,6 +62,7 @@ $old = $old ?? [];
                             Au moins 8 caractères, dont une lettre et un chiffre. Il est stocké
                             uniquement sous forme de hash (Argon2id / bcrypt).
                         </div>
+                        <?php if ($passwordError !== null): ?><div class="invalid-feedback d-block"><?= htmlspecialchars($passwordError, ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
                     </div>
 
                     <button type="submit" class="btn btn-primary w-100">Créer le compte</button>

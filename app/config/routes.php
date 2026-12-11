@@ -90,6 +90,8 @@ $router->group('', function (Router $router) use ($app) {
     $router->post('/profil/@id/modifier', function ($id) use ($app) {
         (new ProfileController($app))->update($id);
     });
+    $router->get('/profil/@id/mot-de-passe', function ($id) use ($app) { (new ProfileController($app))->password($id); });
+    $router->post('/profil/@id/mot-de-passe', function ($id) use ($app) { (new ProfileController($app))->updatePassword($id); });
 
     $router->get('/profil', function () use ($app) {
         (new ProfileController($app))->showOwn();
@@ -174,6 +176,8 @@ $router->group('', function (Router $router) use ($app) {
     $router->get('/reservations/ajouter', function () use ($app) { (new ReservationController($app))->create(); });
     $router->post('/reservations/ajouter', function () use ($app) { (new ReservationController($app))->store(); });
     $router->get('/reservations/@id/confirmation', function ($id) use ($app) { (new ReservationController($app))->confirmation($id); });
+    $router->get('/gestion/reservations', function () use ($app) { (new ReservationController($app))->managerIndex(); });
+    $router->post('/gestion/reservations/@id/annuler', function ($id) use ($app) { (new ReservationController($app))->cancelByManager($id); });
     $router->get('/emploi-du-temps/ajouter', function () use ($app) { (new EmploiDuTempsController($app))->create(); });
     $router->post('/emploi-du-temps/ajouter', function () use ($app) { (new EmploiDuTempsController($app))->store(); });
     $router->get('/emploi-du-temps/@id/modifier', function ($id) use ($app) { (new EmploiDuTempsController($app))->edit($id); });

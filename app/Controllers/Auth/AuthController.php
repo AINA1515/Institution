@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace app\Controllers\Auth;
 
 use app\Services\Auth\AuthService;
-use app\Utils\Csrf;
+use app\Utils\FormSubmission;
 use app\Utils\Flash;
 use app\Utils\View;
 use flight\Engine;
@@ -271,7 +271,7 @@ class AuthController
 
     private function validateCsrf(array $data, string $redirect): bool
     {
-        if (Csrf::validate(isset($data['_csrf']) ? (string) $data['_csrf'] : null)) {
+        if (FormSubmission::validate($data)) {
             return true;
         }
 

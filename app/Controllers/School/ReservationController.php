@@ -6,7 +6,7 @@ namespace app\Controllers\School;
 
 use app\Models\School\ProduitModel;
 use app\Models\School\ReservationModel;
-use app\Utils\Csrf;
+use app\Utils\FormSubmission;
 use app\Utils\Flash;
 use DomainException;
 use Throwable;
@@ -14,6 +14,40 @@ use Throwable;
 /** Réservation en ligne de plusieurs livres par un utilisateur connecté. */
 final class ReservationController extends Controller
 {
+    public function managerIndex(): void
+    {
+        if ($this->requireManager() === null) {
+            return;
+        }
+        $this->render('reservations_admin', [
+            'reservations' => (new ReservationModel($this->app->db()))->allForManager(),
+        ]);
+    }
+
+    public function cancelByManager(string $id): void
+    {
+        if ($this->requireManager() === null) {
+            return;
+        }
+
+        $data = $this->app->request()->data->getData();
+        if (!FormSubmission::validate($data)) {
+            Flash::set('error', 'Formulaire invalide ou expiré.');
+            $this->app->redirect('/gestion/reservations');
+            return;
+        }
+
+        try {
+            (new ReservationModel($this->app->db()))->cancelByManager((int) $id);
+            Flash::set('success', 'Réservation annulée. Le stock réservé a été rendu disponible.');
+        } catch (DomainException $e) {
+            Flash::set('error', $e->getMessage());
+        } catch (Throwable $e) {
+            Flash::set('error', 'La réservation n’a pas pu être annulée.');
+        }
+        $this->app->redirect('/gestion/reservations');
+    }
+
     public function create(): void
     {
         $user = $this->requireUser();
@@ -32,7 +66,7 @@ final class ReservationController extends Controller
         }
 
         $data = $this->app->request()->data->getData();
-        if (!Csrf::validate(isset($data['_csrf']) ? (string) $data['_csrf'] : null)) {
+        if (!FormSubmission::validate($data)) {
             Flash::set('error', 'Formulaire invalide ou expiré.');
             $this->app->redirect('/reservations/ajouter');
             return;
@@ -41,6 +75,7 @@ final class ReservationController extends Controller
         $rawQuantities = $data['quantites'] ?? [];
         $quantities = [];
         $errors = [];
+        $fieldErrors = [];
         if (!is_array($rawQuantities)) {
             $errors[] = 'Les quantités envoyées sont invalides.';
             $rawQuantities = [];
@@ -48,7 +83,7 @@ final class ReservationController extends Controller
             foreach ($rawQuantities as $productId => $rawQuantity) {
                 if (!is_scalar($rawQuantity)) {
                     $rawQuantities[$productId] = '';
-                    $errors[] = 'Une quantité est invalide.';
+                    $fieldErrors[(string) $productId] = 'Saisissez une quantité entière valide.';
                     continue;
                 }
                 $value = trim((string) $rawQuantity);
@@ -59,7 +94,7 @@ final class ReservationController extends Controller
 
                 $quantity = filter_var($value, FILTER_VALIDATE_INT);
                 if ($quantity === false || $quantity < 0) {
-                    $errors[] = 'Saisissez une quantité entière positive ou nulle pour chaque livre.';
+                    $fieldErrors[(string) $productId] = 'Saisissez une quantité entière positive ou nulle.';
                     continue;
                 }
                 if ($quantity === 0) {
@@ -78,8 +113,8 @@ final class ReservationController extends Controller
         if ($quantities === [] && $errors === []) {
             $errors[] = 'Choisissez au moins un livre en indiquant une quantité.';
         }
-        if ($errors !== []) {
-            $this->renderForm((new ProduitModel($this->app->db()))->all(), $rawQuantities, $errors);
+        if ($errors !== [] || $fieldErrors !== []) {
+            $this->renderForm((new ProduitModel($this->app->db()))->all(), $rawQuantities, $errors, $fieldErrors);
             return;
         }
 
@@ -121,7 +156,7 @@ final class ReservationController extends Controller
         $this->render('reservation_confirmation', $reservation);
     }
 
-    private function renderForm(array $products, array $quantities, array $errors): void
+    private function renderForm(array $products, array $quantities, array $errors, array $fieldErrors = []): void
     {
         $availableProducts = array_values(array_filter(
             $products,
@@ -131,6 +166,17 @@ final class ReservationController extends Controller
             'products' => $availableProducts,
             'quantities' => $quantities,
             'errors' => $errors,
+            'fieldErrors' => $fieldErrors,
         ]);
+    }
+
+    private function requireManager(): ?array
+    {
+        $user = $this->requireUser();
+        if ($user !== null && !$this->authorization()->isAdmin($user)) {
+            $this->forbidden('Cette action est réservée au gestionnaire.');
+            return null;
+        }
+        return $user;
     }
 }

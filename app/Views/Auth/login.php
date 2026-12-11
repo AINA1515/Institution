@@ -15,7 +15,7 @@ $old = $old ?? [];
                 <?php endif; ?>
 
                 <form method="post" action="/connexion" novalidate>
-                    <?= $csrfField ?>
+                    <?= $csrfField ?><?= \app\Utils\FormSubmission::field() ?>
 
                     <div class="mb-3">
                         <label for="email" class="form-label">Adresse e-mail</label>
@@ -45,6 +45,7 @@ $old = $old ?? [];
                                 </svg>
                             </button>
                         </div>
+                        <?php if (empty($error) === false): ?><div class="invalid-feedback d-block" role="alert"><?= htmlspecialchars((string) $error, ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
                     </div>
 
                     <button type="submit" class="btn btn-primary w-100">Se connecter</button>
@@ -59,7 +60,7 @@ $old = $old ?? [];
                     <hr>
                     <h2 class="h6">Renvoyer l'e-mail de vérification</h2>
                     <form method="post" action="/verifier-email/renvoyer" class="row g-2 mt-1">
-                        <?= $csrfField ?>
+                        <?= $csrfField ?><?= \app\Utils\FormSubmission::field() ?>
                         <div class="col-12">
                             <input type="email" class="form-control" name="email" placeholder="Votre adresse e-mail"
                                    value="<?= htmlspecialchars((string) ($old['email'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" required>

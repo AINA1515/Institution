@@ -45,7 +45,7 @@ $profiles = $profiles ?? [];
                                     <a class="btn btn-sm btn-outline-primary" href="/utilisateurs/<?= $profileId ?>/modifier">Modifier</a>
                                     <form method="post" action="/utilisateurs/<?= $profileId ?>/supprimer" class="d-inline js-confirm-delete"
                                           data-user="<?= htmlspecialchars(trim((string) ($profile['prenom'] ?? '') . ' ' . (string) ($profile['nom'] ?? '')), ENT_QUOTES, 'UTF-8') ?>">
-                                        <?= $csrfField ?>
+                                        <?= $csrfField ?><?= \app\Utils\FormSubmission::field() ?>
                                         <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
                                     </form>
                                 </div>

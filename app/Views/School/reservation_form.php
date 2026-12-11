@@ -1,9 +1,12 @@
 <?php
 $title = 'Réserver des livres';
 require __DIR__ . '/../Auth/partials/auth_header.php';
+$breadcrumbs = [['label' => 'Tableau de bord', 'url' => '/tableau-de-bord'], ['label' => 'Livres', 'url' => '/livres'], ['label' => 'Réserver des livres']];
+require __DIR__ . '/partials/breadcrumb.php';
 $products = (array) ($products ?? []);
 $quantities = (array) ($quantities ?? []);
 $errors = (array) ($errors ?? []);
+$fieldErrors = (array) ($fieldErrors ?? []);
 ?>
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
@@ -28,7 +31,7 @@ $errors = (array) ($errors ?? []);
     <div class="alert alert-info">Aucun livre n’est actuellement disponible en stock.</div>
 <?php else: ?>
     <form method="post" action="/reservations/ajouter">
-        <?= $csrfField ?>
+        <?= $csrfField ?><?= \app\Utils\FormSubmission::field() ?>
         <div class="card shadow-sm">
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
@@ -42,7 +45,7 @@ $errors = (array) ($errors ?? []);
                         </tr>
                     </thead>
                     <tbody>
-                        <?php foreach ($products as $product): ?>
+                        <?php foreach ($products as $productIndex => $product): ?>
                             <?php $productId = (int) $product['id_produit']; ?>
                             <tr>
                                 <td>
@@ -60,6 +63,7 @@ $errors = (array) ($errors ?? []);
                                            name="quantites[<?= $productId ?>]" min="0" max="<?= (int) $product['stock'] ?>" step="1"
                                            value="<?= htmlspecialchars((string) ($quantities[$productId] ?? ''), ENT_QUOTES, 'UTF-8') ?>"
                                            aria-label="Quantité pour <?= htmlspecialchars((string) $product['titre'], ENT_QUOTES, 'UTF-8') ?>">
+                                    <?php if (isset($fieldErrors[(string) $productId])): ?><div class="invalid-feedback d-block"><?= htmlspecialchars((string) $fieldErrors[(string) $productId], ENT_QUOTES, 'UTF-8') ?></div><?php elseif ($productIndex === array_key_first($products) && $errors !== []): ?><div class="invalid-feedback d-block"><?= htmlspecialchars((string) $errors[0], ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
                                 </td>
                             </tr>
                         <?php endforeach; ?>

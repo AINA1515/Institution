@@ -15,7 +15,7 @@ $old = $old ?? [];
                 </p>
 
                 <form method="post" action="/mot-de-passe-oublie" novalidate>
-                    <?= $csrfField ?>
+                    <?= $csrfField ?><?= \app\Utils\FormSubmission::field() ?>
 
                     <div class="mb-3">
                         <label for="email" class="form-label">Adresse e-mail</label>

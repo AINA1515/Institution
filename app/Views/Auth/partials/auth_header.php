@@ -55,6 +55,7 @@ $navClass = static function (string $prefix) use ($currentPath): string {
                         </li>
                         <li class="nav-item"><a class="<?= $navClass('/livres') ?>" href="/livres">Livres</a></li>
                         <li class="nav-item"><a class="<?= $navClass('/categories') ?>" href="/categories">Catégories</a></li>
+                        <li class="nav-item"><a class="<?= $navClass('/gestion/reservations') ?>" href="/gestion/reservations">Réservations</a></li>
                     <?php endif; ?>
 
                     <?php if ($isAdmin || $isProf): ?>
@@ -92,7 +93,7 @@ $navClass = static function (string $prefix) use ($currentPath): string {
                 </span>
 
                 <form method="post" action="/deconnexion" class="m-0">
-                    <?= $csrfField ?>
+                    <?= $csrfField ?><?= \app\Utils\FormSubmission::field() ?>
                     <button type="submit" class="btn btn-light btn-sm">Déconnexion</button>
                 </form>
             </div>
@@ -106,6 +107,19 @@ $navClass = static function (string $prefix) use ($currentPath): string {
 </nav>
 
 <main class="container py-5">
+    <div id="action-loading" class="alert alert-info d-inline-flex align-items-center gap-2 py-2 px-3 position-fixed top-0 start-50 translate-middle-x mt-3 shadow"
+         role="status" aria-live="polite" aria-atomic="true" hidden>
+        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+        <span>Chargement en cours…</span>
+    </div>
+    <div class="d-flex justify-content-end gap-2 mb-3" role="group" aria-label="Navigation de la page">
+        <button class="btn btn-outline-secondary btn-sm" id="page-back" type="button" aria-label="Revenir à la page précédente">
+            <span aria-hidden="true">←</span> Retour
+        </button>
+        <button class="btn btn-outline-secondary btn-sm" id="page-refresh" type="button" aria-label="Actualiser cette page">
+            <span aria-hidden="true">↻</span> Actualiser
+        </button>
+    </div>
     <?php foreach (['success' => 'success', 'error' => 'danger', 'info' => 'info'] as $type => $class): ?>
         <?php if (empty($flash[$type]) === false): ?>
             <?php foreach ((array) $flash[$type] as $message): ?>

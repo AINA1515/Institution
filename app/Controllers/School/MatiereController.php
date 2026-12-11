@@ -6,7 +6,7 @@ namespace app\Controllers\School;
 
 use app\Models\School\MatiereModel;
 use app\Services\Auth\AuthorizationService;
-use app\Utils\Csrf;
+use app\Utils\FormSubmission;
 use app\Utils\Flash;
 use PDOException;
 
@@ -108,7 +108,7 @@ final class MatiereController extends Controller
             return;
         }
         $data = $this->app->request()->data->getData();
-        if (!Csrf::validate(isset($data['_csrf']) ? (string) $data['_csrf'] : null)) {
+        if (!FormSubmission::validate($data)) {
             Flash::set('error', 'Formulaire invalide ou expiré.');
             $this->app->redirect('/matieres');
             return;
@@ -134,7 +134,7 @@ final class MatiereController extends Controller
 
         $back = $id === null ? '/matieres/ajouter' : '/matieres/' . $id . '/modifier';
         $data = $this->app->request()->data->getData();
-        if (!Csrf::validate(isset($data['_csrf']) ? (string) $data['_csrf'] : null)) {
+        if (!FormSubmission::validate($data)) {
             Flash::set('error', 'Formulaire invalide ou expiré.');
             $this->app->redirect($back);
             return;
@@ -148,18 +148,18 @@ final class MatiereController extends Controller
         ];
         $errors = [];
         if ($input['code'] === '' || mb_strlen($input['code']) > 50) {
-            $errors[] = 'Le code est obligatoire et doit contenir au plus 50 caractères.';
+            $errors['code'] = 'Le code est obligatoire et doit contenir au plus 50 caractères.';
         }
         if ($input['nom'] === '' || mb_strlen($input['nom']) > 255) {
-            $errors[] = 'Le nom est obligatoire et doit contenir au plus 255 caractères.';
+            $errors['nom'] = 'Le nom est obligatoire et doit contenir au plus 255 caractères.';
         }
         $coefficient = filter_var($input['coefficient'], FILTER_VALIDATE_FLOAT);
         if ($coefficient === false || !is_finite((float) $coefficient) || $coefficient <= 0) {
-            $errors[] = 'Le coefficient doit être un nombre supérieur à zéro.';
+            $errors['coefficient'] = 'Le coefficient doit être un nombre supérieur à zéro.';
         }
         $volume = filter_var($input['volume_horaire'], FILTER_VALIDATE_INT);
         if ($volume === false || $volume < 0) {
-            $errors[] = 'Le volume horaire doit être un nombre entier positif ou nul.';
+            $errors['volume_horaire'] = 'Le volume horaire doit être un nombre entier positif ou nul.';
         }
 
         if ($errors !== []) {
@@ -182,7 +182,7 @@ final class MatiereController extends Controller
             Flash::set('success', $id === null ? 'Matière ajoutée.' : 'Matière modifiée.');
             $this->app->redirect('/matieres');
         } catch (PDOException $e) {
-            $this->renderForm($input, $id !== null, ['Ce code de matière est déjà utilisé.'], $id);
+            $this->renderForm($input, $id !== null, ['code' => 'Ce code de matière est déjà utilisé.'], $id);
         }
     }
 

@@ -482,6 +482,18 @@ class PersonneModel
         ]);
     }
 
+    public function changePassword(int $id, string $currentPassword, string $newPassword): bool
+    {
+        $personne = $this->findById($id);
+        if ($personne === null || password_verify($currentPassword, (string) $personne['password_hash']) === false) {
+            return false;
+        }
+
+        $this->updatePasswordHash($id, password_hash($newPassword, PASSWORD_DEFAULT));
+
+        return true;
+    }
+
     public function incrementSessionVersion(int $id): int
     {
         $stmt = $this->db->prepare(

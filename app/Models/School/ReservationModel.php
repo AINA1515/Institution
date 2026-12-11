@@ -116,12 +116,90 @@ final class ReservationModel
         }
     }
 
+    /** @return list<array<string,mixed>> */
+    public function allForManager(): array
+    {
+        $stmt = $this->db->query(
+            'SELECT r.id_reservation, r.id_personne, r.statut, r.total,
+                    r.date_reservation, r.date_limite_retrait, r.motif_annulation,
+                    p.nom, p.prenom, p.email,
+                    (SELECT COUNT(*) FROM reservation_ligne rl
+                     WHERE rl.id_reservation = r.id_reservation) AS nb_lignes
+             FROM reservation r
+             INNER JOIN personne p ON p.id_personne = r.id_personne
+             ORDER BY r.date_reservation DESC, r.id_reservation DESC'
+        );
+
+        return array_map(static function (array $row): array {
+            foreach (['id_reservation', 'id_personne', 'nb_lignes'] as $field) {
+                $row[$field] = (int) $row[$field];
+            }
+            $row['total'] = (float) $row['total'];
+            return $row;
+        }, $stmt->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    /** Annule une réservation active et rend le stock si elle était confirmée. */
+    public function cancelByManager(int $id): void
+    {
+        $this->db->beginTransaction();
+
+        try {
+            $stmt = $this->db->prepare('SELECT statut FROM reservation WHERE id_reservation = :id');
+            $stmt->execute([':id' => $id]);
+            $status = $stmt->fetchColumn();
+            if (!in_array($status, ['brouillon', 'confirmee'], true)) {
+                throw new DomainException('Seule une réservation en brouillon ou confirmée peut être annulée.');
+            }
+
+            $stmt = $this->db->prepare(
+                "UPDATE reservation
+                 SET statut = 'annulee', motif_annulation = 'admin', updated_at = CURRENT_TIMESTAMP
+                 WHERE id_reservation = :id AND statut = :status"
+            );
+            $stmt->execute([':id' => $id, ':status' => $status]);
+            if ($stmt->rowCount() !== 1) {
+                throw new DomainException('Le statut de la réservation a changé. Actualisez la page.');
+            }
+
+            if ($status === 'confirmee') {
+                $this->restoreStock($id);
+            }
+
+            $this->db->commit();
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    private function restoreStock(int $reservationId): void
+    {
+        $stmt = $this->db->prepare(
+            'SELECT id_produit, quantite FROM reservation_ligne WHERE id_reservation = :id'
+        );
+        $stmt->execute([':id' => $reservationId]);
+        $lines = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $restore = $this->db->prepare(
+            'UPDATE produit SET stock = stock + :quantity, updated_at = CURRENT_TIMESTAMP
+             WHERE id_produit = :id'
+        );
+        foreach ($lines as $line) {
+            $restore->execute([
+                ':quantity' => (int) $line['quantite'],
+                ':id' => (int) $line['id_produit'],
+            ]);
+        }
+    }
+
     /** @return array{reservation:array<string,mixed>,lines:list<array<string,mixed>>}|null */
     public function findWithLines(int $id): ?array
     {
         $stmt = $this->db->prepare(
             'SELECT r.id_reservation, r.id_personne, r.statut, r.total,
-                    r.date_reservation, r.date_limite_retrait,
+                    r.date_reservation, r.date_limite_retrait, r.motif_annulation,
                     p.titre, p.auteur, rl.id_produit, rl.quantite, rl.prix_unitaire
              FROM reservation r
              LEFT JOIN reservation_ligne rl ON rl.id_reservation = r.id_reservation
@@ -142,6 +220,7 @@ final class ReservationModel
             'total' => (float) $rows[0]['total'],
             'date_reservation' => (string) $rows[0]['date_reservation'],
             'date_limite_retrait' => (string) $rows[0]['date_limite_retrait'],
+            'motif_annulation' => $rows[0]['motif_annulation'],
         ];
         $lines = [];
         foreach ($rows as $row) {

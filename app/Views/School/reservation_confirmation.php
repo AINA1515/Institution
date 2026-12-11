@@ -1,17 +1,39 @@
 <?php
 $reservation = $reservation ?? [];
 $lines = (array) ($lines ?? []);
-$title = 'Réservation confirmée';
+$status = (string) ($reservation['statut'] ?? 'confirmee');
+$cancellationReason = (string) ($reservation['motif_annulation'] ?? '');
+$statusTitles = [
+    'brouillon' => 'Brouillon de réservation',
+    'retiree' => 'Réservation retirée',
+    'annulee' => 'Réservation annulée',
+    'confirmee' => 'Réservation confirmée',
+];
+$title = $statusTitles[$status] ?? 'Réservation';
 require __DIR__ . '/../Auth/partials/auth_header.php';
+$breadcrumbs = [['label' => 'Tableau de bord', 'url' => '/tableau-de-bord'], ['label' => 'Réservations', 'url' => '/reservations/ajouter'], ['label' => 'Confirmation de réservation']];
+require __DIR__ . '/partials/breadcrumb.php';
 ?>
 
 <div class="row justify-content-center">
     <div class="col-12 col-lg-8">
         <div class="card shadow-sm">
             <div class="card-body p-4">
-                <div class="alert alert-success" role="status">
-                    <h1 class="h4">Réservation confirmée</h1>
-                    <p class="mb-0">Votre stock est réservé jusqu’au <?= htmlspecialchars((string) $reservation['date_limite_retrait'], ENT_QUOTES, 'UTF-8') ?>.</p>
+                <div class="alert <?= $status === 'annulee' ? 'alert-warning' : 'alert-success' ?>" role="status">
+                    <h1 class="h4"><?= htmlspecialchars($title, ENT_QUOTES, 'UTF-8') ?></h1>
+                    <?php if ($status === 'brouillon'): ?>
+                        <p class="mb-0">Ce brouillon ne réserve pas encore le stock.</p>
+                    <?php elseif ($status === 'confirmee'): ?>
+                        <p class="mb-0">Votre stock est réservé jusqu’au <?= htmlspecialchars((string) $reservation['date_limite_retrait'], ENT_QUOTES, 'UTF-8') ?>.</p>
+                    <?php elseif ($status === 'retiree'): ?>
+                        <p class="mb-0">Cette réservation a été marquée comme retirée.</p>
+                    <?php elseif ($cancellationReason === 'expiration'): ?>
+                        <p class="mb-0">Le délai de retrait a expiré ; les livres ont été remis en stock.</p>
+                    <?php elseif ($cancellationReason === 'admin'): ?>
+                        <p class="mb-0">Le gestionnaire a annulé cette réservation et remis les livres en stock.</p>
+                    <?php else: ?>
+                        <p class="mb-0">Cette réservation a été annulée.</p>
+                    <?php endif; ?>
                 </div>
 
                 <p>Réservation n°<?= (int) $reservation['id_reservation'] ?> · <?= htmlspecialchars((string) $reservation['date_reservation'], ENT_QUOTES, 'UTF-8') ?></p>

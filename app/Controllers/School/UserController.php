@@ -7,7 +7,7 @@ namespace app\Controllers\School;
 use app\Models\School\PersonneModel;
 use app\Models\School\RoleModel;
 use app\Services\Auth\AuthorizationService;
-use app\Utils\Csrf;
+use app\Utils\FormSubmission;
 use app\Utils\Flash;
 use app\Utils\Validator;
 use PDOException;
@@ -62,7 +62,7 @@ final class UserController extends Controller
             ]);
             $this->personnes()->markEmailVerified($personId);
         } catch (PDOException $e) {
-            $this->renderForm('create', $fields, $role, ['Cette adresse e-mail est déjà utilisée.']);
+            $this->renderForm('create', $fields, $role, ['email' => 'Cette adresse e-mail est déjà utilisée.']);
             return;
         }
 
@@ -110,7 +110,7 @@ final class UserController extends Controller
         if ($errors !== [] || ($role !== 'admin' && in_array('admin', $profile['roles'], true)
                 && $people->countWithRole('admin') <= 1)) {
             if ($errors === []) {
-                $errors[] = 'Le dernier administrateur doit conserver son rôle.';
+                $errors['role'] = 'Le dernier administrateur doit conserver son rôle.';
             }
             $fields['id_personne'] = $personId;
             $fields['roles'] = $profile['roles'];
@@ -125,7 +125,7 @@ final class UserController extends Controller
             );
         } catch (PDOException $e) {
             $fields['id_personne'] = $personId;
-            $this->renderForm('edit', $fields, $role, ['Cette adresse e-mail est déjà utilisée.']);
+            $this->renderForm('edit', $fields, $role, ['email' => 'Cette adresse e-mail est déjà utilisée.']);
             return;
         }
 
@@ -189,7 +189,7 @@ final class UserController extends Controller
 
     private function validCsrf(array $data): bool
     {
-        if (Csrf::validate(isset($data['_csrf']) ? (string) $data['_csrf'] : null)) {
+        if (FormSubmission::validate($data)) {
             return true;
         }
         Flash::set('error', 'Votre session a expiré. Merci de réessayer.');
@@ -209,27 +209,29 @@ final class UserController extends Controller
         $errors = [];
 
         if (!Validator::isValidEmail($fields['email'])) {
-            $errors[] = 'Veuillez saisir une adresse e-mail valide.';
+            $errors['email'] = 'Veuillez saisir une adresse e-mail valide.';
         }
         foreach (['nom' => 'nom', 'prenom' => 'prénom'] as $field => $label) {
             if ($fields[$field] === '' || mb_strlen($fields[$field]) > 255) {
-                $errors[] = 'Le ' . $label . ' est obligatoire et doit contenir au plus 255 caractères.';
+                $errors[$field] = 'Le ' . $label . ' est obligatoire et doit contenir au plus 255 caractères.';
             }
         }
         foreach (['telephone', 'adresse'] as $field) {
             if (mb_strlen($fields[$field]) > 255) {
-                $errors[] = 'Le téléphone et l’adresse ne doivent pas dépasser 255 caractères.';
+                $errors[$field] = 'Ce champ ne doit pas dépasser 255 caractères.';
             }
             $fields[$field] = $fields[$field] === '' ? null : $fields[$field];
         }
         if ($this->roles()->findByCode($role) === null) {
-            $errors[] = 'Veuillez choisir un rôle valide.';
+            $errors['role'] = 'Veuillez choisir un rôle valide.';
         }
         if ($passwordRequired || $password !== '') {
-            $errors = array_merge($errors, Validator::passwordErrors($password));
+            foreach (Validator::passwordErrors($password) as $message) {
+                $errors['password'] = isset($errors['password']) ? $errors['password'] . ' ' . $message : $message;
+            }
         }
 
-        return [$fields, $role, $password, array_values(array_unique($errors))];
+        return [$fields, $role, $password, $errors];
     }
 
     private function renderForm(string $mode, array $profile, string $selectedRole, array $errors): void

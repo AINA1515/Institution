@@ -1,6 +1,8 @@
 <?php
 $title = 'Modifier le profil';
 require __DIR__ . '/../Auth/partials/auth_header.php';
+$breadcrumbs = [['label' => 'Tableau de bord', 'url' => '/tableau-de-bord'], ['label' => 'Profil', 'url' => '/profil/' . (int) ($profile['id_personne'] ?? 0)], ['label' => 'Modifier le profil']];
+require __DIR__ . '/partials/breadcrumb.php';
 
 $profile = $profile ?? [];
 $personId = (int) ($profile['id_personne'] ?? 0);
@@ -18,7 +20,7 @@ $personId = (int) ($profile['id_personne'] ?? 0);
                 </p>
 
                 <form method="post" action="/profil/<?= $personId ?>/modifier" novalidate>
-                    <?= $csrfField ?>
+                    <?= $csrfField ?><?= \app\Utils\FormSubmission::field() ?>
 
                     <div class="mb-3">
                         <label for="prenom" class="form-label">Prénom</label>

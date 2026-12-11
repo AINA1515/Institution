@@ -78,7 +78,7 @@ $canManageNotes = $canManageNotes ?? false;
                                         <a class="btn btn-sm btn-outline-primary" href="/notes/<?= $noteId ?>/modifier">Modifier</a>
                                         <form method="post" action="/notes/<?= $noteId ?>/supprimer" class="d-inline js-confirm-delete-note"
                                               data-description="<?= htmlspecialchars($noteDescription, ENT_QUOTES, 'UTF-8') ?>">
-                                            <?= $csrfField ?>
+                                            <?= $csrfField ?><?= \app\Utils\FormSubmission::field() ?>
                                             <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
                                         </form>
                                     </div>

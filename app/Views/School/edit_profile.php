@@ -6,6 +6,8 @@ require __DIR__ . '/partials/breadcrumb.php';
 
 $profile = $profile ?? [];
 $personId = (int) ($profile['id_personne'] ?? 0);
+$pendingEmail = $pendingEmail ?? null;
+$canChangeOwnEmail = (int) ($currentUser['id_personne'] ?? 0) === $personId;
 ?>
 
 <div class="row justify-content-center">
@@ -51,6 +53,29 @@ $personId = (int) ($profile['id_personne'] ?? 0);
                         <a class="btn btn-outline-secondary" href="/profil/<?= $personId ?>">Annuler</a>
                     </div>
                 </form>
+
+                <?php if ($canChangeOwnEmail): ?>
+                    <hr class="my-4">
+                    <h2 class="h5">Changer mon adresse e-mail</h2>
+                    <p class="small text-muted">L’adresse actuelle reste active jusqu’à ce que vous confirmiez la nouvelle adresse reçue par e-mail.</p>
+                    <?php if (is_string($pendingEmail) && $pendingEmail !== ''): ?>
+                        <div class="alert alert-info" role="status">
+                            Confirmation en attente pour <strong><?= htmlspecialchars($pendingEmail, ENT_QUOTES, 'UTF-8') ?></strong>.
+                            Vous pouvez renvoyer le lien en soumettant à nouveau cette adresse.
+                        </div>
+                    <?php endif; ?>
+                    <form method="post" action="/profil/<?= $personId ?>/changer-email" class="row g-2">
+                        <?= $csrfField ?><?= \app\Utils\FormSubmission::field() ?>
+                        <div class="col-12 col-md-8">
+                            <label for="new-email" class="form-label">Nouvelle adresse e-mail</label>
+                            <input class="form-control" type="email" id="new-email" name="email" required maxlength="255"
+                                   autocomplete="email" value="<?= htmlspecialchars((string) $pendingEmail, ENT_QUOTES, 'UTF-8') ?>">
+                        </div>
+                        <div class="col-12 col-md-4 d-flex align-items-end">
+                            <button type="submit" class="btn btn-outline-primary w-100">Envoyer le lien de confirmation</button>
+                        </div>
+                    </form>
+                <?php endif; ?>
             </div>
         </div>
     </div>

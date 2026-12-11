@@ -333,14 +333,82 @@ final class AuthService
             return $invalid;
         }
 
-        $this->personnes->markEmailVerified((int) $user['id_personne']);
+        $isEmailChange = !empty($user['pending_email']);
+        if ($isEmailChange) {
+            try {
+                if ($this->personnes->confirmPendingEmail((int) $user['id_personne']) === false) {
+                    $this->tokens->markUsed('email_verification_tokens', (int) $row['id']);
+
+                    return $invalid;
+                }
+            } catch (Throwable $e) {
+                $this->tokens->markUsed('email_verification_tokens', (int) $row['id']);
+
+                return [
+                    'success' => false,
+                    'message' => 'Cette nouvelle adresse ne peut plus être utilisée. Veuillez recommencer la demande.',
+                ];
+            }
+        } else {
+            $this->personnes->markEmailVerified((int) $user['id_personne']);
+        }
         $this->tokens->markUsed('email_verification_tokens', (int) $row['id']);
         $this->tokens->invalidateAllForPersonne('email_verification_tokens', (int) $user['id_personne']);
         $this->tokens->deleteExpired('email_verification_tokens');
 
         return [
             'success' => true,
-            'message' => 'Votre adresse e-mail a bien été vérifiée. Vous pouvez maintenant vous connecter.',
+            'message' => $isEmailChange
+                ? 'Votre nouvelle adresse e-mail est confirmée. Elle remplace maintenant votre ancienne adresse.'
+                : 'Votre adresse e-mail a bien été vérifiée. Vous pouvez maintenant vous connecter.',
+        ];
+    }
+
+    /** @return array{success:bool, message:string, errors?:array<string,string>} */
+    public function requestEmailChange(int $personId, string $newEmail, string $ip, ?string $userAgent): array
+    {
+        $newEmail = Validator::normalizeEmail($newEmail);
+        if (Validator::isValidEmail($newEmail) === false) {
+            return ['success' => false, 'message' => 'Veuillez saisir une adresse e-mail valide.', 'errors' => ['email' => 'Veuillez saisir une adresse e-mail valide.']];
+        }
+
+        $user = $this->personnes->findById($personId);
+        if ($user === null || empty($user['email_verified_at'])) {
+            return ['success' => false, 'message' => 'Ce compte ne peut pas demander un changement d’adresse e-mail.'];
+        }
+
+        if (strcasecmp($newEmail, (string) $user['email']) === 0) {
+            return ['success' => false, 'message' => 'Cette adresse est déjà associée à votre compte.', 'errors' => ['email' => 'Saisissez une autre adresse e-mail.']];
+        }
+
+        if ($this->requestRateLimited(
+            'email_verification_resend',
+            $newEmail,
+            $ip,
+            (int) $this->security['resend_max_per_hour'],
+            (int) $this->security['resend_ip_max_per_hour']
+        )) {
+            return ['success' => false, 'message' => 'Trop de demandes de vérification. Réessayez plus tard.'];
+        }
+
+        if ($this->personnes->isEmailAvailable($newEmail, $personId) === false) {
+            return ['success' => false, 'message' => 'Cette adresse e-mail est déjà utilisée ou fait l’objet d’une autre demande.', 'errors' => ['email' => 'Cette adresse e-mail n’est pas disponible.']];
+        }
+
+        try {
+            if ($this->personnes->setPendingEmail($personId, $newEmail) === false) {
+                return ['success' => false, 'message' => 'Impossible d’enregistrer cette demande. Veuillez réessayer.'];
+            }
+        } catch (Throwable $e) {
+            return ['success' => false, 'message' => 'Cette adresse e-mail est déjà utilisée ou fait l’objet d’une autre demande.', 'errors' => ['email' => 'Cette adresse e-mail n’est pas disponible.']];
+        }
+
+        $this->attempts->record('email_verification_resend', $newEmail, $ip, $userAgent, true);
+        $this->issueEmailChangeVerificationToken($personId, $newEmail);
+
+        return [
+            'success' => true,
+            'message' => 'Un lien de confirmation a été envoyé à la nouvelle adresse. Votre adresse actuelle reste active jusqu’à sa confirmation.',
         ];
     }
 
@@ -558,6 +626,18 @@ final class AuthService
 
         $this->tokens->create('email_verification_tokens', $personId, Token::hash($rawToken), $expiresAt);
         $this->mailer->sendVerification($email, $rawToken);
+    }
+
+    private function issueEmailChangeVerificationToken(int $personId, string $email): void
+    {
+        $this->tokens->invalidateAllForPersonne('email_verification_tokens', $personId);
+        $this->tokens->deleteExpired('email_verification_tokens');
+
+        $rawToken = Token::generate();
+        $expiresAt = gmdate('Y-m-d H:i:s', time() + ((int) $this->security['verification_ttl_minutes'] * 60));
+
+        $this->tokens->create('email_verification_tokens', $personId, Token::hash($rawToken), $expiresAt);
+        $this->mailer->sendEmailChangeVerification($email, $rawToken);
     }
 
     private function issuePasswordResetToken(int $personId, string $email): void

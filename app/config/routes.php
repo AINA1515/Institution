@@ -90,6 +90,9 @@ $router->group('', function (Router $router) use ($app) {
     $router->post('/profil/@id/modifier', function ($id) use ($app) {
         (new ProfileController($app))->update($id);
     });
+    $router->post('/profil/@id/changer-email', function ($id) use ($app) {
+        (new ProfileController($app))->requestEmailChange($id);
+    });
     $router->get('/profil/@id/mot-de-passe', function ($id) use ($app) { (new ProfileController($app))->password($id); });
     $router->post('/profil/@id/mot-de-passe', function ($id) use ($app) { (new ProfileController($app))->updatePassword($id); });
 

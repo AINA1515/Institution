@@ -118,6 +118,26 @@ final class UserController extends Controller
             return;
         }
 
+        $emailChangeRequested = false;
+        if (strcasecmp((string) $fields['email'], (string) $profile['email']) !== 0) {
+            $emailChange = $this->app->auth()->requestEmailChange(
+                $personId,
+                (string) $fields['email'],
+                (string) ($this->app->request()->ip ?? ''),
+                (string) ($this->app->request()->user_agent ?? '') ?: null
+            );
+            if (!$emailChange['success']) {
+                $fields['id_personne'] = $personId;
+                $fields['roles'] = $profile['roles'];
+                $this->renderForm('edit', $fields, $role, $emailChange['errors'] ?? ['email' => $emailChange['message']]);
+                return;
+            }
+
+            // The account keeps its current address until the user confirms the new one.
+            $fields['email'] = (string) $profile['email'];
+            $emailChangeRequested = true;
+        }
+
         try {
             $updated = $people->updateAccount(
                 $personId, $fields, $role,
@@ -134,7 +154,9 @@ final class UserController extends Controller
             return;
         }
 
-        Flash::set('success', 'Utilisateur mis à jour.');
+        Flash::set('success', $emailChangeRequested
+            ? 'Utilisateur mis à jour. Un lien de confirmation a été envoyé à la nouvelle adresse ; l’ancienne reste active jusque-là.'
+            : 'Utilisateur mis à jour.');
         $this->app->redirect('/utilisateurs');
     }
 

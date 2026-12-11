@@ -82,7 +82,12 @@ final class ProfileController extends Controller
             return;
         }
 
-        $this->render('edit_profile', ['profile' => $profile]);
+        $this->render('edit_profile', [
+            'profile' => $profile,
+            'pendingEmail' => (int) ($user['id_personne'] ?? 0) === (int) $id
+                ? $this->personnes()->pendingEmailFor((int) $id)
+                : null,
+        ]);
     }
 
     public function update(string $id): void
@@ -120,6 +125,37 @@ final class ProfileController extends Controller
 
         Flash::set('success', 'Profil mis à jour.');
         $this->app->redirect('/profil/' . $personneId);
+    }
+
+    public function requestEmailChange(string $id): void
+    {
+        $user = $this->requireUser();
+        if ($user === null) {
+            return;
+        }
+
+        $personneId = (int) $id;
+        if ($personneId !== (int) ($user['id_personne'] ?? 0)) {
+            $this->forbidden('Vous ne pouvez demander un changement d’adresse que pour votre propre compte.');
+            return;
+        }
+
+        $data = $this->app->request()->data->getData();
+        if (FormSubmission::validate($data) === false) {
+            Flash::set('error', 'Votre session a expiré. Merci de réessayer.');
+            $this->app->redirect('/profil/' . $personneId . '/modifier');
+            return;
+        }
+
+        $request = $this->app->auth()->requestEmailChange(
+            $personneId,
+            (string) ($data['email'] ?? ''),
+            (string) ($this->app->request()->ip ?? ''),
+            (string) ($this->app->request()->user_agent ?? '') ?: null
+        );
+
+        Flash::set($request['success'] ? 'success' : 'error', $request['message']);
+        $this->app->redirect('/profil/' . $personneId . '/modifier');
     }
 
     public function password(string $id): void

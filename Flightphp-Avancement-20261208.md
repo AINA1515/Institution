@@ -241,9 +241,7 @@ Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
-| 2026-12-07 | 1h 30 | Mise en place du projet, schéma et données de base, modèles, routes et premières pages ; authentification, rôles, jetons et vues de connexion. | Non documenté dans les commits de cette date. | Aucun blocage mentionné dans les commits. |
-| 2026-12-08 | 2h 30 | Développement des modules scolaires (élèves, classes, matières, notes, emplois du temps), livres et catégories, réservations, filtres, recherche, tri, pagination, validations de formulaires et protection contre le double envoi. | Non documenté dans les commits de cette date. | Aucun blocage mentionné dans les commits. |
-| 2026-12-11 | 1h 45 | Changement de mot de passe, fil d’Ariane, commandes de retour et d’actualisation, indicateur de chargement, graphiques Chart.js et suppression de scripts inutilisés. | Non documenté dans les commits de cette date. | Aucun blocage mentionné dans les commits. |
+| … | … | … | … | … |
 
 ---
 
@@ -251,14 +249,14 @@ Une ligne par séance de travail.
 
 | Membre | Principales contributions |
 |---|---|
-| Membre 1 (ETU 1, user Git `aina`) | Base du projet, schéma et données, modèles et utilitaires ; routes, contrôleurs et pages scolaires ; gestion des classes, élèves, emplois du temps, livres et catégories ; filtres, tri, recherche, pagination, réservations, documentation et changement de mot de passe. |
-| Membre 2 (ETU 2, user Git `AndriantsehenoAnja`) | Authentification, rôles, jetons et vues associées ; migrations et données ; contrôleurs et vues scolaires ; gestion des utilisateurs, matières, notes et réservations ; validations et protection des formulaires ; fil d’Ariane, navigation, indicateur de chargement et graphiques du tableau de bord. |
+| Membre 1 (ETU 1) | … |
+| Membre 2 (ETU 2) | … |
 
 ---
 
 ## Bilan du binôme
 
-**Points réussis :** 
+**Points réussis :** …
 
 **Difficultés principales du projet :** …
 

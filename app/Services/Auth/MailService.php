@@ -48,6 +48,21 @@ final class MailService
         return $this->send($to, 'Vérifiez votre adresse e-mail', $body);
     }
 
+    public function sendEmailChangeVerification(string $to, string $token): bool
+    {
+        $link = $this->url('/verifier-email?token=' . urlencode($token));
+
+        $body = "Bonjour,\n\n"
+            . "Une demande de changement d'adresse e-mail a été faite pour votre compte {$this->appName}.\n"
+            . "Pour confirmer la nouvelle adresse, cliquez sur ce lien :\n\n"
+            . "{$link}\n\n"
+            . "Votre adresse actuelle restera active jusqu'à la confirmation de la nouvelle.\n"
+            . "Ce lien est à usage unique et valable pendant une durée limitée.\n"
+            . "Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.\n";
+
+        return $this->send($to, 'Confirmez votre nouvelle adresse e-mail', $body);
+    }
+
     public function sendPasswordReset(string $to, string $token): bool
     {
         $link = $this->url('/reinitialiser-mot-de-passe?token=' . urlencode($token));

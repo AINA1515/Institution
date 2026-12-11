@@ -5,19 +5,20 @@
 <script src="/assets/js/password-toggle.js" nonce="<?= htmlspecialchars($cspNonce, ENT_QUOTES, 'UTF-8') ?>"></script>
 <script nonce="<?= htmlspecialchars($cspNonce, ENT_QUOTES, 'UTF-8') ?>">
     const actionLoadingIndicator = document.getElementById('action-loading');
+    const actionLoadingText = document.getElementById('action-loading-text');
     const pageContent = document.querySelector('main');
-    const hideActionLoading = () => {
-        if (actionLoadingIndicator) {
-            actionLoadingIndicator.hidden = true;
-            actionLoadingIndicator.style.display = 'none';
-        }
-        pageContent?.removeAttribute('aria-busy');
-    };
+    let actionLoadingShowTimer;
+    let actionLoadingLongTimer;
     const showActionLoading = () => {
-        if (actionLoadingIndicator) {
-            actionLoadingIndicator.hidden = false;
-            actionLoadingIndicator.style.display = 'inline-flex';
-        }
+        window.clearTimeout(actionLoadingShowTimer);
+        window.clearTimeout(actionLoadingLongTimer);
+        if (actionLoadingText) actionLoadingText.textContent = 'Chargement en cours…';
+        actionLoadingShowTimer = window.setTimeout(() => {
+            if (actionLoadingIndicator) actionLoadingIndicator.hidden = false;
+            actionLoadingLongTimer = window.setTimeout(() => {
+                if (actionLoadingText) actionLoadingText.textContent = 'Le chargement prend plus de temps que prévu…';
+            }, 5000);
+        }, 250);
         pageContent?.setAttribute('aria-busy', 'true');
     };
 
@@ -83,7 +84,11 @@
     });
 
     window.addEventListener('pageshow', () => {
-        hideActionLoading();
+        window.clearTimeout(actionLoadingShowTimer);
+        window.clearTimeout(actionLoadingLongTimer);
+        if (actionLoadingIndicator) actionLoadingIndicator.hidden = true;
+        if (actionLoadingText) actionLoadingText.textContent = 'Chargement en cours…';
+        pageContent?.removeAttribute('aria-busy');
         document.querySelectorAll('[data-loading-disabled="true"]').forEach((button) => {
             button.disabled = false;
             delete button.dataset.loadingDisabled;

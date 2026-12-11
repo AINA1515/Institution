@@ -33,29 +33,28 @@ final class DashboardController extends Controller
 
         if ($auth->isAdmin($user)) {
             $stats = [
-                'Utilisateurs' => count($personnes->allPublicProfiles()),
-                'Élèves'       => count($personnes->allPublicProfiles('eleve')),
-                'Classes'      => count($classes->allWithDetails()),
-                'Matières'     => count($matieres->allWithDetails()),
+                'Utilisateurs' => $personnes->countAll(),
+                'Élèves'       => $personnes->countWithRole('eleve'),
+                'Classes'      => $classes->countAll(),
+                'Matières'     => $matieres->countAll(),
             ];
         } elseif ($auth->isProf($user)) {
             $stats = [
-                'Élèves'        => count($personnes->allPublicProfiles('eleve')),
-                'Mes matières'  => count($matieres->forPersonne($personneId)),
-                'Mes cours'     => count($emploi->forProf($personneId)),
+                'Élèves'        => $personnes->countWithRole('eleve'),
+                'Mes matières'  => $matieres->countForPersonne($personneId),
+                'Mes cours'     => $emploi->countForProf($personneId),
             ];
         } else {
             $mesClasses = $classes->forPersonne($personneId);
-            $mesNotes = $notes->forPersonne($personneId);
-            $mesCours = $emploi->forClasses(array_map(
+            $classeIds = array_map(
                 static fn (array $classe): int => (int) $classe['id_classe'],
                 $mesClasses
-            ));
+            );
 
             $stats = [
-                'Mes notes'   => count($mesNotes),
-                'Mes classes' => count($mesClasses),
-                'Mes cours'   => count($mesCours),
+                'Mes notes'   => $notes->countForPersonne($personneId),
+                'Mes classes' => $classes->countForPersonne($personneId),
+                'Mes cours'   => $emploi->countForClasses($classeIds),
             ];
         }
 

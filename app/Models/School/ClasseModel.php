@@ -18,6 +18,19 @@ class ClasseModel
         $this->db = $db ?? \Flight::db();
     }
 
+    public function countAll(): int
+    {
+        return (int) $this->db->query('SELECT COUNT(*) FROM classe')->fetchColumn();
+    }
+
+    public function countForPersonne(int $personneId): int
+    {
+        $stmt = $this->db->prepare('SELECT COUNT(*) FROM personne_classe WHERE id_personne = :id');
+        $stmt->execute([':id' => $personneId]);
+
+        return (int) $stmt->fetchColumn();
+    }
+
     /**
      * Toutes les classes avec le directeur, le professeur principal et le
      * nombre d'élèves.

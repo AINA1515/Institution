@@ -161,6 +161,51 @@ class PersonneModel
         return true;
     }
 
+    public function isEmailAvailable(string $email, int $excludePersonId): bool
+    {
+        $stmt = $this->db->prepare(
+            'SELECT COUNT(*) FROM personne
+             WHERE id_personne <> :id
+               AND (email = :email OR pending_email = :email)'
+        );
+        $stmt->execute([':id' => $excludePersonId, ':email' => trim($email)]);
+
+        return (int) $stmt->fetchColumn() === 0;
+    }
+
+    public function pendingEmailFor(int $id): ?string
+    {
+        $stmt = $this->db->prepare('SELECT pending_email FROM personne WHERE id_personne = :id LIMIT 1');
+        $stmt->execute([':id' => $id]);
+        $email = $stmt->fetchColumn();
+
+        return $email === false || $email === null ? null : (string) $email;
+    }
+
+    public function setPendingEmail(int $id, string $email): bool
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE personne SET pending_email = :email, updated_at = :now WHERE id_personne = :id'
+        );
+        $stmt->execute([':email' => trim($email), ':now' => self::now(), ':id' => $id]);
+
+        return $stmt->rowCount() > 0 || $this->pendingEmailFor($id) === trim($email);
+    }
+
+    /** Replaces the current address only after its pending address is confirmed. */
+    public function confirmPendingEmail(int $id): bool
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE personne
+             SET email = pending_email, pending_email = NULL,
+                 email_verified_at = :now, updated_at = :now
+             WHERE id_personne = :id AND pending_email IS NOT NULL'
+        );
+        $stmt->execute([':now' => self::now(), ':id' => $id]);
+
+        return $stmt->rowCount() > 0;
+    }
+
     /** Crée un compte élève administré depuis l'espace admin. */
     public function createStudent(array $fields): int
     {
@@ -189,13 +234,13 @@ class PersonneModel
     public function updateStudent(int $id, array $fields): bool
     {
         $stmt = $this->db->prepare(
-            'UPDATE personne SET email = :email, nom = :nom, prenom = :prenom,
+            'UPDATE personne SET nom = :nom, prenom = :prenom,
              telephone = :telephone, date_naissance = :date_naissance, sexe = :sexe,
              adresse = :adresse, matricule = :matricule, date_inscription = :date_inscription,
              updated_at = :now WHERE id_personne = :id'
         );
         $stmt->execute([
-            ':email' => trim((string) $fields['email']), ':nom' => trim((string) $fields['nom']),
+            ':nom' => trim((string) $fields['nom']),
             ':prenom' => trim((string) $fields['prenom']), ':telephone' => $this->nullable($fields['telephone'] ?? null),
             ':date_naissance' => $this->nullable($fields['date_naissance'] ?? null), ':sexe' => $this->nullable($fields['sexe'] ?? null),
             ':adresse' => $this->nullable($fields['adresse'] ?? null), ':matricule' => $this->nullable($fields['matricule'] ?? null),
@@ -282,7 +327,7 @@ class PersonneModel
         $this->db->beginTransaction();
 
         try {
-            $sql = 'UPDATE personne SET email = :email, nom = :nom, prenom = :prenom,
+            $sql = 'UPDATE personne SET nom = :nom, prenom = :prenom,
                         telephone = :telephone, adresse = :adresse, updated_at = :now';
             if ($passwordHash !== null) {
                 $sql .= ', password_hash = :password_hash,
@@ -292,7 +337,6 @@ class PersonneModel
             $sql .= ' WHERE id_personne = :id';
 
             $params = [
-                ':email' => $fields['email'],
                 ':nom' => $fields['nom'],
                 ':prenom' => $fields['prenom'],
                 ':telephone' => $fields['telephone'],
@@ -334,6 +378,11 @@ class PersonneModel
         $stmt->execute([':code' => $roleCode]);
 
         return (int) $stmt->fetchColumn();
+    }
+
+    public function countAll(): int
+    {
+        return (int) $this->db->query('SELECT COUNT(*) FROM personne')->fetchColumn();
     }
 
     public function delete(int $id): bool

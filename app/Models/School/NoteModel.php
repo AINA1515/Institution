@@ -23,6 +23,19 @@ class NoteModel
         $this->db = $db ?? \Flight::db();
     }
 
+    public function countAll(): int
+    {
+        return (int) $this->db->query('SELECT COUNT(*) FROM note')->fetchColumn();
+    }
+
+    public function countForPersonne(int $personneId): int
+    {
+        $stmt = $this->db->prepare('SELECT COUNT(*) FROM note WHERE id_personne = :id');
+        $stmt->execute([':id' => $personneId]);
+
+        return (int) $stmt->fetchColumn();
+    }
+
     /**
      * @return list<array<string,mixed>>
      */

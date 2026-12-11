@@ -11,6 +11,8 @@ $isProf = in_array('prof', $roles, true);
 $roleLabels = ['admin' => 'Administrateur', 'prof' => 'Professeur', 'eleve' => 'Élève'];
 $badgeClass = $accessRole === 'admin' ? 'bg-danger' : ($accessRole === 'prof' ? 'bg-warning text-dark' : 'bg-primary');
 $name = trim((string) ($user['prenom'] ?? '') . ' ' . (string) ($user['nom'] ?? ''));
+$chartLabels = json_encode(array_keys((array) $stats), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+$chartValues = json_encode(array_map('intval', array_values((array) $stats)), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 ?>
 
 <div class="row justify-content-center">
@@ -37,6 +39,44 @@ $name = trim((string) ($user['prenom'] ?? '') . ' ' . (string) ($user['nom'] ?? 
                 </div>
             <?php endforeach; ?>
         </div>
+
+        <?php if ((array) $stats !== []): ?>
+            <?php $chartFallback = htmlspecialchars(implode(', ', array_map(static fn ($label, $value): string => (string) $label . ' : ' . (int) $value, array_keys((array) $stats), array_values((array) $stats))), ENT_QUOTES, 'UTF-8'); ?>
+            <div class="row g-3 mb-4">
+                <div class="col-12 col-lg-7">
+                    <section class="card shadow-sm h-100" aria-labelledby="dashboard-chart-title">
+                        <div class="card-body">
+                            <h2 class="h5 mb-3" id="dashboard-chart-title">Valeurs par indicateur</h2>
+                            <div style="position: relative; height: 280px">
+                                <canvas id="dashboard-stats-chart"
+                                        data-labels="<?= htmlspecialchars($chartLabels ?: '[]', ENT_QUOTES, 'UTF-8') ?>"
+                                        data-values="<?= htmlspecialchars($chartValues ?: '[]', ENT_QUOTES, 'UTF-8') ?>"
+                                        role="img" aria-label="Graphique en barres des indicateurs du tableau de bord">
+                                    Graphique des indicateurs : <?= $chartFallback ?>.
+                                </canvas>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+                <div class="col-12 col-lg-5">
+                    <section class="card shadow-sm h-100" aria-labelledby="dashboard-share-title">
+                        <div class="card-body">
+                            <h2 class="h5 mb-2" id="dashboard-share-title">Part des valeurs affichées</h2>
+                            <p class="small text-muted">Les catégories peuvent se recouper (par exemple, les élèves font partie des utilisateurs).</p>
+                            <div style="position: relative; height: 230px">
+                                <canvas id="dashboard-stats-share-chart"
+                                        data-labels="<?= htmlspecialchars($chartLabels ?: '[]', ENT_QUOTES, 'UTF-8') ?>"
+                                        data-values="<?= htmlspecialchars($chartValues ?: '[]', ENT_QUOTES, 'UTF-8') ?>"
+                                        role="img" aria-label="Graphique circulaire de la part des valeurs affichées">
+                                    Répartition des indicateurs : <?= $chartFallback ?>.
+                                </canvas>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+            <p id="dashboard-charts-status" class="small text-muted mt-2" role="status" aria-live="polite">Chargement des graphiques…</p>
+        <?php endif; ?>
 
         <div class="row g-3">
             <div class="col-12 col-md-6 col-xl-4">
@@ -134,4 +174,5 @@ $name = trim((string) ($user['prenom'] ?? '') . ' ' . (string) ($user['nom'] ?? 
     </div>
 </div>
 
+<script src="/assets/js/dashboard-charts.js" defer nonce="<?= htmlspecialchars((string) ($cspNonce ?? ''), ENT_QUOTES, 'UTF-8') ?>"></script>
 <?php require __DIR__ . '/../Auth/partials/auth_footer.php'; ?>

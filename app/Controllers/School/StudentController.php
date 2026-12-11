@@ -95,10 +95,36 @@ final class StudentController extends Controller
         if ($fields['email'] !== '' && filter_var($fields['email'], FILTER_VALIDATE_EMAIL) === false) $errors['email'] = 'Veuillez saisir une adresse e-mail valide.';
         if ($id === null && strlen($fields['password']) < 8) $errors['password'] = 'Le mot de passe doit contenir au moins 8 caractères.';
         if ($errors !== []) { $fields['id_personne'] = $id ?? 0; $this->render('student_form', ['student' => $fields, 'edit' => $id !== null, 'errors' => $errors]); return; }
+
+        $emailChangeRequested = false;
+        $model = new PersonneModel($this->app->db());
+        if ($id !== null) {
+            $existing = $model->findById($id);
+            if ($existing === null) { $this->notFound('Cet élève n’existe pas.'); return; }
+
+            if (strcasecmp($fields['email'], (string) $existing['email']) !== 0) {
+                $emailChange = $this->app->auth()->requestEmailChange(
+                    $id,
+                    $fields['email'],
+                    (string) ($this->app->request()->ip ?? ''),
+                    (string) ($this->app->request()->user_agent ?? '') ?: null
+                );
+                if (!$emailChange['success']) {
+                    $fields['id_personne'] = $id;
+                    $this->render('student_form', ['student' => $fields, 'edit' => true, 'errors' => $emailChange['errors'] ?? ['email' => $emailChange['message']]]);
+                    return;
+                }
+
+                $data['email'] = (string) $existing['email'];
+                $emailChangeRequested = true;
+            }
+        }
+
         try {
-            $model = new PersonneModel($this->app->db());
             if ($id === null) $model->createStudent($data); else $model->updateStudent($id, $data);
-            Flash::set('success', $id === null ? 'Élève ajouté.' : 'Élève modifié.'); $this->app->redirect('/eleves');
+            $message = $id === null ? 'Élève ajouté.' : 'Élève modifié.';
+            if ($emailChangeRequested) $message .= ' Un lien de confirmation a été envoyé à la nouvelle adresse ; l’ancienne reste active jusque-là.';
+            Flash::set('success', $message); $this->app->redirect('/eleves');
         } catch (PDOException $e) { $fields['id_personne'] = $id ?? 0; $this->render('student_form', ['student' => $fields, 'edit' => $id !== null, 'errors' => ['email' => 'Cet e-mail est déjà utilisé.', 'matricule' => 'Ce matricule est déjà utilisé.']]); }
     }
 

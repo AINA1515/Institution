@@ -10,6 +10,7 @@ use app\Models\School\MatiereModel;
 use app\Models\School\NoteModel;
 use app\Models\School\PersonneModel;
 use app\Models\School\ProduitModel;
+use app\Models\School\ReservationModel;
 
 /**
  * Tableau de bord : point d'entrée de l'application, avec des liens adaptés
@@ -32,6 +33,7 @@ final class DashboardController extends Controller
         $notes = new NoteModel($this->app->db());
         $emploi = new EmploiDuTempsModel($this->app->db());
         $lowStockBooks = [];
+        $overdueReservations = [];
         $lowStockThreshold = 5;
         $config = (array) $this->app->get('config');
         if (isset($config['app']['low_stock_threshold'])) {
@@ -44,6 +46,7 @@ final class DashboardController extends Controller
 
         if ($auth->isAdmin($user)) {
             $lowStockBooks = (new ProduitModel($this->app->db()))->lowStock($lowStockThreshold);
+            $overdueReservations = (new ReservationModel($this->app->db()))->overdue();
             $stats = [
                 'Utilisateurs' => $personnes->countAll(),
                 'Élèves'       => $personnes->countWithRole('eleve'),
@@ -76,6 +79,7 @@ final class DashboardController extends Controller
             'stats'      => $stats,
             'lowStockBooks' => $lowStockBooks,
             'lowStockThreshold' => $lowStockThreshold,
+            'overdueReservations' => $overdueReservations,
         ]);
     }
 }

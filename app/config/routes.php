@@ -186,6 +186,7 @@ $router->group('', function (Router $router) use ($app) {
     $router->get('/reservations/@id/confirmation', function ($id) use ($app) { (new ReservationController($app))->confirmation($id); });
     $router->get('/gestion/reservations', function () use ($app) { (new ReservationController($app))->managerIndex(); });
     $router->post('/gestion/reservations/@id/annuler', function ($id) use ($app) { (new ReservationController($app))->cancelByManager($id); });
+    $router->post('/gestion/reservations/@id/retirer', function ($id) use ($app) { (new ReservationController($app))->markAsRetired($id); });
     $router->get('/emploi-du-temps/ajouter', function () use ($app) { (new EmploiDuTempsController($app))->create(); });
     $router->post('/emploi-du-temps/ajouter', function () use ($app) { (new EmploiDuTempsController($app))->store(); });
     $router->get('/emploi-du-temps/@id/modifier', function ($id) use ($app) { (new EmploiDuTempsController($app))->edit($id); });

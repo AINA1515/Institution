@@ -27,6 +27,7 @@ $statusLabels = [
                     <th>Client</th>
                     <th>Date</th>
                     <th>Retrait avant le</th>
+                    <th>Date retrait/livraison</th>
                     <th>Livres</th>
                     <th>Total</th>
                     <th>Statut</th>
@@ -35,7 +36,7 @@ $statusLabels = [
             </thead>
             <tbody>
                 <?php if ($reservations === []): ?>
-                    <tr><td colspan="8" class="text-center text-muted py-4">Aucune réservation.</td></tr>
+                    <tr><td colspan="9" class="text-center text-muted py-4">Aucune réservation.</td></tr>
                 <?php endif; ?>
                 <?php foreach ($reservations as $reservation): ?>
                     <?php
@@ -51,6 +52,7 @@ $statusLabels = [
                         </td>
                         <td><?= htmlspecialchars((string) $reservation['date_reservation'], ENT_QUOTES, 'UTF-8') ?></td>
                         <td><?= htmlspecialchars((string) $reservation['date_limite_retrait'], ENT_QUOTES, 'UTF-8') ?></td>
+                        <td><?= htmlspecialchars((string) ($reservation['date_retrait'] ?? '—'), ENT_QUOTES, 'UTF-8') ?></td>
                         <td><?= (int) $reservation['nb_lignes'] ?></td>
                         <td><?= number_format((float) $reservation['total'], 0, ',', ' ') ?> Ar</td>
                         <td>
@@ -60,6 +62,13 @@ $statusLabels = [
                             <?php endif; ?>
                         </td>
                         <td class="text-end">
+                            <?php if ($reservation['statut'] === 'confirmee'): ?>
+                                <form method="post" action="/gestion/reservations/<?= $reservationId ?>/retirer" class="d-inline js-retire-reservation" data-number="<?= $reservationId ?>">
+                                    <?= $csrfField ?><?= \app\Utils\FormSubmission::field() ?>
+                                    <input class="form-control form-control-sm d-inline-block" style="width: 175px" type="datetime-local" name="date_retrait" title="Facultatif : maintenant par défaut">
+                                    <button type="submit" class="btn btn-sm btn-outline-success">Retirée/livrée</button>
+                                </form>
+                            <?php endif; ?>
                             <?php if ($canCancel): ?>
                                 <form method="post" action="/gestion/reservations/<?= $reservationId ?>/annuler"
                                       class="d-inline js-cancel-reservation" data-number="<?= $reservationId ?>">
@@ -83,6 +92,11 @@ $statusLabels = [
             if (!window.confirm('Annuler la réservation n°' + form.dataset.number + ' ? Le stock réservé sera remis en disponibilité.')) {
                 event.preventDefault();
             }
+        });
+    });
+    document.querySelectorAll('.js-retire-reservation').forEach(function (form) {
+        form.addEventListener('submit', function (event) {
+            if (!window.confirm('Finaliser la réservation n°' + form.dataset.number + ' comme retirée/livrée ?')) event.preventDefault();
         });
     });
 </script>

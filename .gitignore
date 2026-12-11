@@ -7,3 +7,5 @@ app/log/*.html
 # Secrets éventuels
 .env
 .env.local
+
+db/ecole.db

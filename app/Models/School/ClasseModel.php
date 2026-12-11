@@ -44,7 +44,9 @@ class ClasseModel
                     c.id_direction, c.id_prof_principal,
                     d.prenom AS direction_prenom, d.nom AS direction_nom,
                     pp.prenom AS prof_prenom, pp.nom AS prof_nom,
-                    (SELECT COUNT(*) FROM personne_classe pc WHERE pc.id_classe = c.id_classe) AS nb_eleves
+                    (SELECT COUNT(*) FROM personne_classe pc
+                     INNER JOIN personne p ON p.id_personne = pc.id_personne
+                     WHERE pc.id_classe = c.id_classe AND p.deleted_at IS NULL) AS nb_eleves
              FROM classe c
              LEFT JOIN personne d ON d.id_personne = c.id_direction
              LEFT JOIN personne pp ON pp.id_personne = c.id_prof_principal
@@ -64,7 +66,9 @@ class ClasseModel
                     c.id_direction, c.id_prof_principal,
                     d.prenom AS direction_prenom, d.nom AS direction_nom,
                     pp.prenom AS prof_prenom, pp.nom AS prof_nom,
-                    (SELECT COUNT(*) FROM personne_classe pc WHERE pc.id_classe = c.id_classe) AS nb_eleves
+                    (SELECT COUNT(*) FROM personne_classe pc
+                     INNER JOIN personne p ON p.id_personne = pc.id_personne
+                     WHERE pc.id_classe = c.id_classe AND p.deleted_at IS NULL) AS nb_eleves
              FROM classe c
              LEFT JOIN personne d ON d.id_personne = c.id_direction
              LEFT JOIN personne pp ON pp.id_personne = c.id_prof_principal
@@ -88,7 +92,7 @@ class ClasseModel
             'SELECT p.id_personne, p.email, p.nom, p.prenom, p.matricule
              FROM personne p
              INNER JOIN personne_classe pc ON pc.id_personne = p.id_personne
-             WHERE pc.id_classe = :id AND p.email_verified_at IS NOT NULL
+             WHERE pc.id_classe = :id AND p.email_verified_at IS NOT NULL AND p.deleted_at IS NULL
              ORDER BY p.nom, p.prenom'
         );
         $stmt->execute([':id' => $classeId]);
@@ -137,7 +141,7 @@ class ClasseModel
              FROM classe c
              INNER JOIN personne_classe pc ON pc.id_classe = c.id_classe
              INNER JOIN personne p ON p.id_personne = pc.id_personne
-             WHERE pc.id_personne = :id AND p.email_verified_at IS NOT NULL
+             WHERE pc.id_personne = :id AND p.email_verified_at IS NOT NULL AND p.deleted_at IS NULL
              ORDER BY c.nom_classe'
         );
         $stmt->execute([':id' => $personneId]);

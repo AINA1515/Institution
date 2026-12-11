@@ -13,6 +13,7 @@ final class CorbeilleModel
     /** @var array<string,array{string,string}> */
     private const ENTITIES = [
         'personne' => ['personne', 'id_personne'],
+        'eleve' => ['personne', 'id_personne'],
         'classe' => ['classe', 'id_classe'],
         'matiere' => ['matiere', 'id_matiere'],
         'note' => ['note', 'id_note'],
@@ -34,7 +35,12 @@ final class CorbeilleModel
         $sql = <<<'SQL'
             SELECT entity_type, entity_id, label, deleted_at
             FROM (
-                SELECT 'personne' AS entity_type, id_personne AS entity_id,
+                SELECT CASE WHEN EXISTS (
+                           SELECT 1 FROM role_personne rp
+                           INNER JOIN role r ON r.id_role = rp.id_role
+                           WHERE rp.id_personne = personne.id_personne AND r.code = 'eleve'
+                       ) THEN 'eleve' ELSE 'personne' END AS entity_type,
+                       id_personne AS entity_id,
                        COALESCE(NULLIF(TRIM(COALESCE(prenom, '') || ' ' || COALESCE(nom, '')), ''), email) AS label,
                        deleted_at
                 FROM personne WHERE deleted_at IS NOT NULL
@@ -155,7 +161,7 @@ final class CorbeilleModel
 
         [$table, $idColumn] = self::ENTITIES[$entityType];
         $labelExpression = match ($entityType) {
-            'personne' => "COALESCE(NULLIF(TRIM(COALESCE(prenom, '') || ' ' || COALESCE(nom, '')), ''), email)",
+            'personne', 'eleve' => "COALESCE(NULLIF(TRIM(COALESCE(prenom, '') || ' ' || COALESCE(nom, '')), ''), email)",
             'classe' => "nom_classe || ' (' || annee_scolaire || ')'",
             'matiere' => "code || ' — ' || nom",
             'note' => "type_eval || ' — ' || CAST(valeur AS TEXT) || '/20'",

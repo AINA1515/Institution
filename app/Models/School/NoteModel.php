@@ -24,12 +24,23 @@ class NoteModel
 
     public function countAll(): int
     {
-        return (int) $this->db->query('SELECT COUNT(*) FROM note WHERE deleted_at IS NULL')->fetchColumn();
+        return (int) $this->db->query(
+            'SELECT COUNT(*) FROM note n
+             INNER JOIN personne p ON p.id_personne = n.id_personne
+             INNER JOIN matiere m ON m.id_matiere = n.id_matiere
+             WHERE n.deleted_at IS NULL AND p.deleted_at IS NULL AND m.deleted_at IS NULL'
+        )->fetchColumn();
     }
 
     public function countForPersonne(int $personneId): int
     {
-        $stmt = $this->db->prepare('SELECT COUNT(*) FROM note WHERE id_personne = :id AND deleted_at IS NULL');
+        $stmt = $this->db->prepare(
+            'SELECT COUNT(*) FROM note n
+             INNER JOIN personne p ON p.id_personne = n.id_personne
+             INNER JOIN matiere m ON m.id_matiere = n.id_matiere
+             WHERE n.id_personne = :id AND n.deleted_at IS NULL
+               AND p.deleted_at IS NULL AND m.deleted_at IS NULL'
+        );
         $stmt->execute([':id' => $personneId]);
 
         return (int) $stmt->fetchColumn();
@@ -141,7 +152,7 @@ class NoteModel
                 FROM note n
                 INNER JOIN personne p ON p.id_personne = n.id_personne
                 INNER JOIN matiere m ON m.id_matiere = n.id_matiere
-                WHERE n.deleted_at IS NULL';
+                WHERE n.deleted_at IS NULL AND p.deleted_at IS NULL AND m.deleted_at IS NULL';
     }
 
     /**

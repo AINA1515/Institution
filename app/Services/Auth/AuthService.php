@@ -122,7 +122,7 @@ final class AuthService
 
         // On ne révèle pas si l'adresse existe déjà.
         $existing = $this->personnes->findByEmail($email);
-        if ($existing !== null) {
+        if ($existing !== null || !$this->personnes->isEmailAvailable($email, 0)) {
             $this->attempts->record('register', $email, $ip, $userAgent, false);
 
             return $genericSuccess;
@@ -185,7 +185,7 @@ final class AuthService
 
         $user = $this->personnes->findByEmail($email);
 
-        if ($user === null) {
+        if ($user === null || !empty($user['deleted_at'])) {
             // Coût de calcul comparable à une vérification réelle.
             password_verify($password, self::DUMMY_HASH);
             $this->attempts->record('login', $email, $ip, $userAgent, false);
@@ -439,7 +439,7 @@ final class AuthService
         $this->attempts->record('email_verification_resend', $email, $ip, $userAgent, true);
 
         $user = $this->personnes->findByEmail($email);
-        if ($user !== null && empty($user['email_verified_at'])) {
+        if ($user !== null && empty($user['deleted_at']) && empty($user['email_verified_at'])) {
             $this->issueVerificationToken((int) $user['id_personne'], $user['email']);
         }
 
@@ -473,7 +473,7 @@ final class AuthService
         $this->attempts->record('password_reset', $email, $ip, $userAgent, true);
 
         $user = $this->personnes->findByEmail($email);
-        if ($user !== null) {
+        if ($user !== null && empty($user['deleted_at'])) {
             $this->issuePasswordResetToken((int) $user['id_personne'], $user['email']);
         }
 

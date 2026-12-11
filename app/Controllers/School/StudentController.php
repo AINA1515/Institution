@@ -73,13 +73,13 @@ final class StudentController extends Controller
         $student = $people->findById($personId);
         $deleted = $people->deleteStudent($personId);
         if ($deleted) {
-            $this->auditEvent($admin, 'delete.definitive', 'eleve', $personId, [
-                'deletion_type' => 'definitive',
+            $this->auditEvent($admin, 'delete.logical', 'eleve', $personId, [
+                'deletion_type' => 'logique',
                 'email' => (string) ($student['email'] ?? ''),
                 'nom' => trim((string) ($student['prenom'] ?? '') . ' ' . (string) ($student['nom'] ?? '')),
             ]);
         }
-        Flash::set($deleted ? 'success' : 'error', $deleted ? 'Élève supprimé ainsi que ses données liées.' : 'Cet élève n’existe pas.');
+        Flash::set($deleted ? 'success' : 'error', $deleted ? 'Élève déplacé dans la corbeille.' : 'Cet élève n’existe pas.');
         $this->app->redirect('/eleves');
     }
 

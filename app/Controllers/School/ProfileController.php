@@ -10,6 +10,7 @@ use app\Models\School\ReservationModel;
 use app\Services\Auth\AuthorizationService;
 use app\Utils\FormSubmission;
 use app\Utils\Flash;
+use app\Utils\Validator;
 
 /**
  * Consultation et modification des profils.
@@ -119,6 +120,47 @@ final class ProfileController extends Controller
 
         Flash::set('success', 'Profil mis à jour.');
         $this->app->redirect('/profil/' . $personneId);
+    }
+
+    public function password(string $id): void
+    {
+        $user = $this->requireUser();
+        if ($user === null) return;
+        $profile = $this->personnes()->findPublicProfile((int) $id);
+        if ($profile === null || !$this->authorization()->can($user, AuthorizationService::UPDATE_PROFILE, $profile)) {
+            $this->forbidden('Vous ne pouvez modifier que votre propre mot de passe.');
+            return;
+        }
+        $this->render('change_password', ['personId' => (int) $id]);
+    }
+
+    public function updatePassword(string $id): void
+    {
+        $user = $this->requireUser();
+        if ($user === null) return;
+        $personId = (int) $id;
+        $profile = $this->personnes()->findPublicProfile($personId);
+        if ($profile === null || !$this->authorization()->can($user, AuthorizationService::UPDATE_PROFILE, $profile)) {
+            $this->forbidden('Vous ne pouvez modifier que votre propre mot de passe.');
+            return;
+        }
+        $data = $this->app->request()->data->getData();
+        if (FormSubmission::validate($data) === false) {
+            Flash::set('error', 'Votre session a expiré.');
+            $this->app->redirect('/profil/' . $personId . '/mot-de-passe'); return;
+        }
+        $new = (string) ($data['new_password'] ?? '');
+        $confirm = (string) ($data['new_password_confirm'] ?? '');
+        $errors = Validator::passwordErrors($new);
+        if ($new !== $confirm) $errors[] = 'Les nouveaux mots de passe ne correspondent pas.';
+        if ($errors !== []) {
+            $this->render('change_password', ['personId' => $personId, 'errors' => $errors]); return;
+        }
+        if (!$this->personnes()->changePassword($personId, (string) ($data['current_password'] ?? ''), $new)) {
+            $this->render('change_password', ['personId' => $personId, 'errors' => ['L’ancien mot de passe est incorrect.']]); return;
+        }
+        Flash::set('success', 'Mot de passe modifié avec succès.');
+        $this->app->redirect('/profil/' . $personId);
     }
 
     /**

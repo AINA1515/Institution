@@ -242,7 +242,7 @@ Contexte du niveau 2 : vente de livres avec réservation seulement. Le client r�
 
 ## Étape 29 : Niveau 3, partie 2 — Perte de connexion
 
-- [ ] Message clair lorsqu'une requête échoue à cause du réseau
+- [x] Message clair lorsqu'une requête échoue à cause du réseau
 - [ ] Données du formulaire conservées après l'échec
 - [ ] Bouton pour réessayer
 - [ ] Détection de l'état en ligne ou hors ligne

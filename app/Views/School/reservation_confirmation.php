@@ -1,6 +1,7 @@
 <?php
 $reservation = $reservation ?? [];
 $lines = (array) ($lines ?? []);
+$statusHistory = (array) ($statusHistory ?? []);
 $status = (string) ($reservation['statut'] ?? 'confirmee');
 $cancellationReason = (string) ($reservation['motif_annulation'] ?? '');
 $statusTitles = [
@@ -8,6 +9,12 @@ $statusTitles = [
     'retiree' => 'Réservation retirée',
     'annulee' => 'Réservation annulée',
     'confirmee' => 'Réservation confirmée',
+];
+$statusLabels = [
+    'brouillon' => 'Brouillon',
+    'confirmee' => 'Confirmée',
+    'retiree' => 'Retirée',
+    'annulee' => 'Annulée',
 ];
 $title = $statusTitles[$status] ?? 'Réservation';
 require __DIR__ . '/../Auth/partials/auth_header.php';
@@ -64,6 +71,36 @@ require __DIR__ . '/partials/breadcrumb.php';
                 <div class="alert alert-info mb-4">
                     Le paiement se fera en magasin au retrait. Aucun paiement en ligne n’a été effectué.
                 </div>
+
+                <section class="mb-4" aria-labelledby="status-history-title">
+                    <h2 class="h5" id="status-history-title">Historique des statuts</h2>
+                    <?php if ($statusHistory === []): ?>
+                        <p class="text-muted mb-0">Aucun changement de statut enregistré.</p>
+                    <?php else: ?>
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle">
+                                <thead>
+                                    <tr><th>Date</th><th>Ancien statut</th><th>Nouveau statut</th><th>Utilisateur</th></tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($statusHistory as $change): ?>
+                                        <?php
+                                        $actorName = trim((string) ($change['utilisateur_prenom'] ?? '') . ' ' . (string) ($change['utilisateur_nom'] ?? ''));
+                                        $actorLabel = $actorName !== '' ? $actorName : (string) ($change['utilisateur_email'] ?? 'Compte supprimé ou inconnu');
+                                        ?>
+                                        <tr>
+                                            <td class="text-nowrap"><?= htmlspecialchars((string) $change['date_changement'], ENT_QUOTES, 'UTF-8') ?></td>
+                                            <td><?= $change['ancien_statut'] === null ? 'Création' : htmlspecialchars($statusLabels[(string) $change['ancien_statut']] ?? (string) $change['ancien_statut'], ENT_QUOTES, 'UTF-8') ?></td>
+                                            <td><?= htmlspecialchars($statusLabels[(string) $change['nouveau_statut']] ?? (string) $change['nouveau_statut'], ENT_QUOTES, 'UTF-8') ?></td>
+                                            <td><?= htmlspecialchars($actorLabel, ENT_QUOTES, 'UTF-8') ?></td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    <?php endif; ?>
+                </section>
+
                 <a class="btn btn-primary" href="/reservations/ajouter">Faire une autre réservation</a>
                 <a class="btn btn-outline-secondary ms-2" href="/tableau-de-bord">Retour au tableau de bord</a>
             </div>

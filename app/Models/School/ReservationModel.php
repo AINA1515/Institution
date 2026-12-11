@@ -193,6 +193,23 @@ final class ReservationModel
         ]);
     }
 
+    /** @return list<array<string,mixed>> */
+    public function statusHistory(int $reservationId): array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT h.ancien_statut, h.nouveau_statut, h.date_changement,
+                    p.email AS utilisateur_email,
+                    p.prenom AS utilisateur_prenom, p.nom AS utilisateur_nom
+             FROM historique_statut_commande h
+             LEFT JOIN personne p ON p.id_personne = h.id_utilisateur
+             WHERE h.id_reservation = :reservation
+             ORDER BY h.date_changement ASC, h.id_historique ASC'
+        );
+        $stmt->execute([':reservation' => $reservationId]);
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
     private function restoreStock(int $reservationId): void
     {
         $stmt = $this->db->prepare(

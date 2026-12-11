@@ -174,6 +174,8 @@ final class ReservationController extends Controller
             return;
         }
 
+        $reservation['statusHistory'] = (new ReservationModel($this->app->db()))
+            ->statusHistory((int) $reservation['reservation']['id_reservation']);
         $this->render('reservation_confirmation', $reservation);
     }
 

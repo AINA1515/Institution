@@ -111,6 +111,7 @@ return [
 		'verification_ttl_minutes' => 1440,
 		'reset_ttl_minutes'        => 30,
 		'reset_max_per_hour'       => 3,
+		'reset_max_per_day'        => 3,
 		'reset_ip_max_per_hour'    => 10,
 		'resend_max_per_hour'      => 3,
 		'resend_ip_max_per_hour'   => 10,

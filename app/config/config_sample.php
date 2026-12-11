@@ -115,6 +115,7 @@ return [
 		'verification_ttl_minutes' => 1440, // lien de vérification : 24 h
 		'reset_ttl_minutes'        => 30,  // lien de réinitialisation : 30 min
 		'reset_max_per_hour'       => 3,
+		'reset_max_per_day'        => 3,
 		'reset_ip_max_per_hour'    => 10,
 		'resend_max_per_hour'      => 3,
 		'resend_ip_max_per_hour'   => 10,

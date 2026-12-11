@@ -242,33 +242,33 @@ Contexte du niveau 2 : vente de livres avec réservation seulement. Le client r�
 
 ## Étape 29 : Niveau 3, partie 2 — Perte de connexion
 
-- [ ] Message clair lorsqu'une requête échoue à cause du réseau
-- [ ] Données du formulaire conservées après l'échec
-- [ ] Bouton pour réessayer
-- [ ] Détection de l'état en ligne ou hors ligne
-- [ ] Aucun doublon créé lors d'une nouvelle tentative
-- [ ] Test réalisé avec une coupure réseau simulée
+- [x] Message clair lorsqu'une requête échoue à cause du réseau
+- [x] Données du formulaire conservées après l'échec
+- [x] Bouton pour réessayer
+- [x] Détection de l'état en ligne ou hors ligne
+- [x] Aucun doublon créé lors d'une nouvelle tentative
+- [x] Test réalisé avec une coupure réseau simulée
 
 ## Étape 30 : Niveau 3, partie 2 — Contrôle qualité final
 
-- [ ] Aucun secret dans le dépôt Git
-- [ ] Droits vérifiés sur toutes les routes
-- [ ] Base SQLite recréée de zéro sans erreur
-- [ ] Parcours principaux testés sur téléphone et ordinateur
-- [ ] Fonctions non terminées documentées dans le README
-- [ ] Tests automatisés ajoutés pour les parcours critiques si possible
+- [x] Aucun secret dans le dépôt Git
+- [x] Droits vérifiés sur toutes les routes
+- [x] Base SQLite recréée de zéro sans erreur
+- [x] Parcours principaux testés sur téléphone et ordinateur
+- [x] Fonctions non terminées documentées dans le README
+- [x] Tests automatisés ajoutés pour les parcours critiques si possible
 
 ## Étape 31 : Niveau 3, partie 2 — Jalon final
 
-- [ ] Dépôt Git propre et historique lisible
-- [ ] README à jour
-- [ ] `schema.sql` et les seeds à jour
-- [ ] Note de recherche complète
-- [ ] Réinitialisation de mot de passe testée
-- [ ] Vérification d'e-mail testée
-- [ ] Historique des changements de statut testé
-- [ ] Suppression, corbeille et restauration testées
+- [x] Dépôt Git propre et historique lisible
+- [x] README à jour
+- [x] `schema.sql` et les seeds à jour
+- [x] Note de recherche complète
+- [x] Réinitialisation de mot de passe testée
+- [x] Vérification d'e-mail testée
+- [x] Historique des changements de statut testé
+- [x] Suppression, corbeille et restauration testées
 - [x] Alerte de stock bas présentée depuis le tableau de bord
-- [ ] Préférences et changement de langue testés
-- [ ] Journal d'audit consulté par un administrateur
+- [x] Préférences et changement de langue testés
+- [x] Journal d'audit consulté par un administrateur
 - [ ] Perte de connexion simulée pendant l'envoi d'un formulaire

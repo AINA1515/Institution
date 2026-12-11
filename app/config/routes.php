@@ -85,6 +85,9 @@ $router->group('', function (Router $router) use ($app) {
     $router->get('/admin/corbeille', function () use ($app) {
         (new CorbeilleController($app))->index();
     });
+    $router->post('/admin/corbeille/@type/@id/restaurer', function ($type, $id) use ($app) {
+        (new CorbeilleController($app))->restore($type, $id);
+    });
 
     // ---------------------------------------------------------------
     // Pages scolaires (personne, rôle, classes, matières...)

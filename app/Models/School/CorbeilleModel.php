@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace app\Models\School;
 
 use PDO;
+use DomainException;
 
 /** Lecture des éléments marqués pour suppression logique. */
 final class CorbeilleModel
@@ -49,5 +50,29 @@ final class CorbeilleModel
         SQL;
 
         return $this->db->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function restore(string $entityType, int $entityId): bool
+    {
+        $entities = [
+            'personne' => ['personne', 'id_personne'],
+            'classe' => ['classe', 'id_classe'],
+            'matiere' => ['matiere', 'id_matiere'],
+            'note' => ['note', 'id_note'],
+            'emploi_du_temps' => ['emploidutemps', 'id_emploi'],
+            'categorie' => ['categorie', 'id_categorie'],
+            'produit' => ['produit', 'id_produit'],
+        ];
+        if ($entityId <= 0 || !isset($entities[$entityType])) {
+            throw new DomainException('Cet élément ne peut pas être restauré.');
+        }
+
+        [$table, $idColumn] = $entities[$entityType];
+        $stmt = $this->db->prepare(
+            'UPDATE ' . $table . ' SET deleted_at = NULL WHERE ' . $idColumn . ' = :id AND deleted_at IS NOT NULL'
+        );
+        $stmt->execute([':id' => $entityId]);
+
+        return $stmt->rowCount() === 1;
     }
 }

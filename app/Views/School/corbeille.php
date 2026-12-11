@@ -17,17 +17,23 @@ $items = (array) ($pagination['items'] ?? []);
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead>
-                <tr><th>Type</th><th>Élément</th><th>Supprimé le</th></tr>
+                <tr><th>Type</th><th>Élément</th><th>Supprimé le</th><th>Action</th></tr>
             </thead>
             <tbody>
                 <?php if ($items === []): ?>
-                    <tr><td colspan="3" class="text-center text-muted py-4">La corbeille est vide.</td></tr>
+                    <tr><td colspan="4" class="text-center text-muted py-4">La corbeille est vide.</td></tr>
                 <?php endif; ?>
                 <?php foreach ($items as $item): ?>
                     <tr>
                         <td><?= htmlspecialchars((string) $item['entity_type'], ENT_QUOTES, 'UTF-8') ?></td>
                         <td>#<?= (int) $item['entity_id'] ?> · <?= htmlspecialchars((string) $item['label'], ENT_QUOTES, 'UTF-8') ?></td>
                         <td class="text-nowrap"><?= htmlspecialchars((string) $item['deleted_at'], ENT_QUOTES, 'UTF-8') ?></td>
+                        <td>
+                            <form method="post" action="/admin/corbeille/<?= rawurlencode((string) $item['entity_type']) ?>/<?= (int) $item['entity_id'] ?>/restaurer" class="d-inline">
+                                <?= $csrfField ?><?= \app\Utils\FormSubmission::field() ?>
+                                <button class="btn btn-sm btn-outline-primary" type="submit">Restaurer</button>
+                            </form>
+                        </td>
                     </tr>
                 <?php endforeach; ?>
             </tbody>

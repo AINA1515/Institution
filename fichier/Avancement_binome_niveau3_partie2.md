@@ -188,7 +188,10 @@ Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| 07/12/2026 | Séance de travail | Mise en place et vérification des fonctionnalités scolaires : classes, élèves, matières, notes et emploi du temps. | Corriger les derniers détails d'affichage et compléter la documentation. | Quelques erreurs PHP et problèmes de formulaire corrigés au fur et à mesure. |
+| 08/12/2026 | Séance de travail | Ajout de la gestion des livres, catégories, réservations, filtres, tris, pagination et gestion des statuts de commande. | Ajouter les alertes et améliorer le suivi des commandes. | Ajustements nécessaires pour les dates de retrait et les commandes en retard. |
+| 11/12/2026 | Séance de travail | Ajout de la table des préférences, choix français/anglais, notifications activables et conservation côté serveur. Ajout des notifications de commande pour l'administrateur et l'élève. | Tester l'ensemble avec plusieurs comptes et finaliser le bilan. | Le bouton de notification a dû être corrigé pour fonctionner sans dépendre du dropdown Bootstrap. |
+| 11/12/2026 | Séance de travail | Ajout de la suppression individuelle et globale des notifications, marquage comme lue, mise à jour du schéma et vérification des migrations. | Relire le document d'avancement et préparer la démonstration. | Aucun blocage restant identifié. |
 
 ---
 

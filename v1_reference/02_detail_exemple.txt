@@ -1,0 +1,12 @@
+HTTP/1.1 200 OK
+Host: localhost:8000
+Date: Tue, 15 Dec 2026 11:50:33 GMT
+Connection: close
+X-Powered-By: PHP/8.3.6
+Set-Cookie: tracy-session=fc3885ae5b; expires=Wed, 15 Dec 2027 17:50:33 GMT; Max-Age=31557600; path=/; HttpOnly
+Deprecation: true
+Sunset: Wed, 30 Jun 2027 23:59:59 GMT
+Link: </api/v2>; rel="successor-version"
+Content-Type: application/json
+
+{"reservation":{"id_reservation":1,"id_personne":9,"statut":"confirmee","total":55000,"date_reservation":"2026-12-07 09:00:00","date_limite_retrait":"2026-12-14","date_retrait":null,"motif_annulation":null},"lines":[{"id_produit":2,"titre":"Le Petit Prince","auteur":"Antoine de Saint-Exup\u00e9ry","quantite":1,"prix_unitaire":30000},{"id_produit":1,"titre":"L\u2019\u00c9tranger","auteur":"Albert Camus","quantite":1,"prix_unitaire":25000}]}

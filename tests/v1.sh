@@ -2,7 +2,7 @@
 set -eu
 
 BASE_URL="${BASE_URL:-http://localhost:8000/api/v1}"
-OUTPUT_DIR="${V1_REFERENCE_DIR:-/tmp/v1_reference}"
+OUTPUT_DIR="${OUTPUT_DIR:-./v1_reference}"
 mkdir -p "$OUTPUT_DIR"
 
 # Les fichiers incluent les en-têtes HTTP et les corps des réponses.

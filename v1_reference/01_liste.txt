@@ -1,0 +1,12 @@
+HTTP/1.1 200 OK
+Host: localhost:8000
+Date: Tue, 15 Dec 2026 11:50:33 GMT
+Connection: close
+X-Powered-By: PHP/8.3.6
+Set-Cookie: tracy-session=174f977176; expires=Wed, 15 Dec 2027 17:50:33 GMT; Max-Age=31557600; path=/; HttpOnly
+Deprecation: true
+Sunset: Wed, 30 Jun 2027 23:59:59 GMT
+Link: </api/v2>; rel="successor-version"
+Content-Type: application/json
+
+[{"id_reservation":1,"id_personne":9,"statut":"confirmee","total":55000,"date_reservation":"2026-12-07 09:00:00","date_limite_retrait":"2026-12-14","date_retrait":null,"motif_annulation":null,"nom":"Rakotoarisoa","prenom":"Aina","email":"aina.r@mail.mg","nb_lignes":2},{"id_reservation":2,"id_personne":10,"statut":"retiree","total":60000,"date_reservation":"2026-11-20 14:30:00","date_limite_retrait":"2026-11-27","date_retrait":null,"motif_annulation":null,"nom":"Razafy","prenom":"Mamy","email":"mamy.r@mail.mg","nb_lignes":2}]

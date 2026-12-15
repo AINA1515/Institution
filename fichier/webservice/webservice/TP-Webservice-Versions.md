@@ -290,16 +290,19 @@ Flight::response()->header('Location', "/api/v1/commandes/$id");
 
 ```bash
 # Création
+# Remplacez personId et l'identifiant du livre par des identifiants existants dans votre base.
 curl -i -X POST http://localhost:8000/api/v1/commandes \
   -H "Content-Type: application/json" \
-  -d '{"client":"Rakoto","montant":15000,"statut":"en_attente","date_cmd":"2026-12-15"}'
+  -d '{"personId":1,"quantities":{"1":2}}'
 
 # Modification
+# Utilisez l'identifiant d'une réservation confirmée appartenant à personId.
 curl -i -X PUT http://localhost:8000/api/v1/commandes/1 \
   -H "Content-Type: application/json" \
-  -d '{"client":"Rakoto","montant":18000,"statut":"payee","date_cmd":"2026-12-15"}'
+  -d '{"personId":1,"quantities":{"1":3}}'
 
 # Suppression
+# Utilisez l'identifiant d'une réservation existante qui n'est pas déjà livrée.
 curl -i -X DELETE http://localhost:8000/api/v1/commandes/1
 ```
 

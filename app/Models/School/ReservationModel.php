@@ -27,35 +27,40 @@ final class ReservationModel
         $this->db = $db ?? \Flight::db();
     }
 
+    public function createApi($data): int
+    {
+        return $this->create($data['personId'], $data['quantities']);
+    }
     /**
      * Crée et confirme une réservation dans une transaction, après avoir
      * vérifié puis décrémenté le stock. Le prix vient toujours de la base.
      *
      * @param array<int,int> $quantities indexed by product id
      */
+    
     public function create(int $personId, array $quantities): int
     {
         if ($quantities === []) {
             throw new DomainException('Choisissez au moins un livre.');
         }
-
+        
         ksort($quantities, SORT_NUMERIC);
         $this->db->beginTransaction();
-
+        
         try {
             $products = [];
             $select = $this->db->prepare(
                 'SELECT id_produit, titre, prix, stock FROM produit WHERE id_produit = :id AND deleted_at IS NULL'
-            );
-            $reduceStock = $this->db->prepare(
-                'UPDATE produit SET stock = stock - :quantity, updated_at = CURRENT_TIMESTAMP
+                );
+                $reduceStock = $this->db->prepare(
+                    'UPDATE produit SET stock = stock - :quantity, updated_at = CURRENT_TIMESTAMP
                  WHERE id_produit = :id AND deleted_at IS NULL AND stock >= :available_quantity'
             );
             foreach ($quantities as $productId => $quantity) {
                 if ($productId <= 0 || $quantity <= 0) {
                     throw new DomainException('La quantité demandée est invalide.');
                 }
-
+                
                 // La première écriture réserve le verrou SQLite avant la
                 // lecture des prix et évite les réservations concurrentes du
                 // dernier exemplaire.
@@ -63,74 +68,74 @@ final class ReservationModel
                     ':quantity' => $quantity,
                     ':id' => $productId,
                     ':available_quantity' => $quantity,
-                ]);
-                if ($reduceStock->rowCount() !== 1) {
-                    $select->execute([':id' => $productId]);
-                    $unavailable = $select->fetch(PDO::FETCH_ASSOC);
-                    if ($unavailable === false) {
-                        throw new DomainException('Un livre sélectionné n’existe plus. Actualisez la page et réessayez.');
-                    }
-                    throw new DomainException(
-                        'Stock insuffisant pour « ' . $unavailable['titre'] . ' » : '
-                        . (int) $unavailable['stock'] . ' exemplaire(s) disponible(s).'
-                    );
-                }
-
-                $select->execute([':id' => $productId]);
-                $product = $select->fetch(PDO::FETCH_ASSOC);
-                if ($product === false) {
-                    throw new DomainException('Un livre sélectionné n’existe plus. Actualisez la page et réessayez.');
-                }
-
+                    ]);
+                    if ($reduceStock->rowCount() !== 1) {
+                        $select->execute([':id' => $productId]);
+                        $unavailable = $select->fetch(PDO::FETCH_ASSOC);
+                        if ($unavailable === false) {
+                            throw new DomainException('Un livre sélectionné n’existe plus. Actualisez la page et réessayez.');
+                            }
+                            throw new DomainException(
+                                'Stock insuffisant pour « ' . $unavailable['titre'] . ' » : '
+                                . (int) $unavailable['stock'] . ' exemplaire(s) disponible(s).'
+                                );
+                                }
+                                
+                                $select->execute([':id' => $productId]);
+                                $product = $select->fetch(PDO::FETCH_ASSOC);
+                                if ($product === false) {
+                                    throw new DomainException('Un livre sélectionné n’existe plus. Actualisez la page et réessayez.');
+                                    }
+                                    
                 $products[$productId] = [
                     'titre' => (string) $product['titre'],
                     'prix' => (float) $product['prix'],
                     'quantity' => $quantity,
-                ];
-            }
-
-            $dateLimite = (new DateTimeImmutable('today'))->modify('+7 days')->format('Y-m-d');
-            $reservation = $this->db->prepare(
-                "INSERT INTO reservation (id_personne, statut, total, date_limite_retrait)
+                    ];
+                    }
+                    
+                    $dateLimite = (new DateTimeImmutable('today'))->modify('+7 days')->format('Y-m-d');
+                    $reservation = $this->db->prepare(
+                        "INSERT INTO reservation (id_personne, statut, total, date_limite_retrait)
                  VALUES (:personne, 'confirmee', 0, :date_limite)"
             );
             $reservation->execute([':personne' => $personId, ':date_limite' => $dateLimite]);
             $reservationId = (int) $this->db->lastInsertId();
-
+            
             $this->recordStatusChange($reservationId, null, 'confirmee', $personId);
-
+            
             $insertLine = $this->db->prepare(
                 'INSERT INTO reservation_ligne (id_reservation, id_produit, quantite, prix_unitaire)
                  VALUES (:reservation, :product, :quantity, :unit_price)'
             );
-
+            
             foreach ($products as $productId => $product) {
                 $insertLine->execute([
                     ':reservation' => $reservationId,
                     ':product' => $productId,
                     ':quantity' => $product['quantity'],
                     ':unit_price' => $product['prix'],
-                ]);
+                    ]);
             }
-
+            
             // Les déclencheurs recalculent aussi le total après chaque
             // insertion, modification ou suppression d'une ligne.
             $this->db->commit();
-
+            
             return $reservationId;
-        } catch (Throwable $e) {
-            if ($this->db->inTransaction()) {
-                $this->db->rollBack();
-            }
-            throw $e;
-        }
-    }
-
-    /** @return list<array<string,mixed>> */
-    public function allForManager(): array
-    {
-        $stmt = $this->db->query(
-            'SELECT r.id_reservation, r.id_personne, r.statut, r.total,
+            } catch (Throwable $e) {
+                if ($this->db->inTransaction()) {
+                    $this->db->rollBack();
+                    }
+                    throw $e;
+                    }
+                    }
+                    
+                    /** @return list<array<string,mixed>> */
+                    public function allForManager(): array
+                    {
+                        $stmt = $this->db->query(
+                            'SELECT r.id_reservation, r.id_personne, r.statut, r.total,
                     r.date_reservation, r.date_limite_retrait, r.date_retrait, r.motif_annulation,
                     p.nom, p.prenom, p.email,
                     (SELECT COUNT(*) FROM reservation_ligne rl
@@ -139,23 +144,23 @@ final class ReservationModel
              INNER JOIN personne p ON p.id_personne = r.id_personne
              ORDER BY r.date_reservation DESC, r.id_reservation DESC'
         );
-
+        
         return array_map(static function (array $row): array {
             foreach (['id_reservation', 'id_personne', 'nb_lignes'] as $field) {
                 $row[$field] = (int) $row[$field];
-            }
-            $row['total'] = (float) $row['total'];
-            return $row;
-        }, $stmt->fetchAll(PDO::FETCH_ASSOC));
-    }
-
-    /** Annule une réservation active et rend le stock si elle était confirmée. */
-    public function cancelByManager(int $id, int $managerId): void
-    {
-        $this->db->beginTransaction();
-
-        try {
-            $stmt = $this->db->prepare('SELECT statut FROM reservation WHERE id_reservation = :id');
+                }
+                $row['total'] = (float) $row['total'];
+                return $row;
+                }, $stmt->fetchAll(PDO::FETCH_ASSOC));
+                }
+                
+                /** Annule une réservation active et rend le stock si elle était confirmée. */
+                public function cancelByManager(int $id, int $managerId): void
+                {
+                    $this->db->beginTransaction();
+                    
+                    try {
+                        $stmt = $this->db->prepare('SELECT statut FROM reservation WHERE id_reservation = :id');
             $stmt->execute([':id' => $id]);
             $status = $stmt->fetchColumn();
             $this->assertStatusTransitionAllowed($status, 'annulee');
@@ -184,6 +189,47 @@ final class ReservationModel
         }
     }
 
+    public function deleteApi(int $id): void
+    {
+        $this->db->beginTransaction();
+
+        try {
+            $stmt = $this->db->prepare(
+                'SELECT statut FROM reservation WHERE id_reservation = :id'
+            );
+            $stmt->execute([':id' => $id]);
+            $status = $stmt->fetchColumn();
+
+            if ($status === false) {
+                $this->db->commit();
+                return;
+            }
+
+            if ($status === 'retiree') {
+                throw new DomainException('Une réservation déjà livrée ne peut pas être supprimée.');
+            }
+
+            // Une commande confirmée a immobilisé ces exemplaires. Les rendre
+            // au stock avant la suppression des lignes en cascade.
+            if ($status === 'confirmee') {
+                $this->restoreStock($id);
+            }
+
+            // reservation_ligne est supprimée par ON DELETE CASCADE.
+            // L'historique de statut est conservé comme trace de la commande.
+            $delete = $this->db->prepare(
+                'DELETE FROM reservation WHERE id_reservation = :id'
+            );
+            $delete->execute([':id' => $id]);
+
+            $this->db->commit();
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
+    }
     public function cancelByPersonne(int $id, int $personId): void
     {
         $this->db->beginTransaction();
@@ -201,6 +247,10 @@ final class ReservationModel
         } catch (Throwable $e) { if ($this->db->inTransaction()) $this->db->rollBack(); throw $e; }
     }
 
+    public function updateApi(int $id, $data): void
+    {
+        $this->updateForPersonne($id, $data['personId'], $data['quantities']);
+    }
     /** @param array<int,int> $quantities */
     public function updateForPersonne(int $id, int $personId, array $quantities): void
     {

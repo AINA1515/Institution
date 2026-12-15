@@ -112,8 +112,12 @@ $router->group('', function (Router $router) use ($app) {
     $router->post('/profil/@id/changer-email', function ($id) use ($app) {
         (new ProfileController($app))->requestEmailChange($id);
     });
-    $router->get('/profil/@id/mot-de-passe', function ($id) use ($app) { (new ProfileController($app))->password($id); });
-    $router->post('/profil/@id/mot-de-passe', function ($id) use ($app) { (new ProfileController($app))->updatePassword($id); });
+    $router->get('/profil/@id/mot-de-passe', function ($id) use ($app) {
+        (new ProfileController($app))->password($id);
+    });
+    $router->post('/profil/@id/mot-de-passe', function ($id) use ($app) {
+        (new ProfileController($app))->updatePassword($id);
+    });
 
     $router->get('/profil', function () use ($app) {
         (new ProfileController($app))->showOwn();
@@ -125,9 +129,15 @@ $router->group('', function (Router $router) use ($app) {
     $router->post('/preferences', function () use ($app) {
         (new PreferenceController($app))->update();
     });
-    $router->post('/notifications/@id/lire', function ($id) use ($app) { (new NotificationController($app))->read($id); });
-    $router->post('/notifications/@id/supprimer', function ($id) use ($app) { (new NotificationController($app))->delete($id); });
-    $router->post('/notifications/supprimer-tout', function () use ($app) { (new NotificationController($app))->deleteAll(); });
+    $router->post('/notifications/@id/lire', function ($id) use ($app) {
+        (new NotificationController($app))->read($id);
+    });
+    $router->post('/notifications/@id/supprimer', function ($id) use ($app) {
+        (new NotificationController($app))->delete($id);
+    });
+    $router->post('/notifications/supprimer-tout', function () use ($app) {
+        (new NotificationController($app))->deleteAll();
+    });
 
     $router->get('/utilisateurs', function () use ($app) {
         (new UserController($app))->index();
@@ -151,41 +161,81 @@ $router->group('', function (Router $router) use ($app) {
     $router->get('/eleves', function () use ($app) {
         (new StudentController($app))->index();
     });
-    $router->get('/eleves/ajouter', function () use ($app) { (new StudentController($app))->create(); });
-    $router->post('/eleves/ajouter', function () use ($app) { (new StudentController($app))->store(); });
-    $router->get('/eleves/@id/modifier', function ($id) use ($app) { (new StudentController($app))->edit($id); });
-    $router->post('/eleves/@id/modifier', function ($id) use ($app) { (new StudentController($app))->update($id); });
-    $router->post('/eleves/@id/supprimer', function ($id) use ($app) { (new StudentController($app))->delete($id); });
+    $router->get('/eleves/ajouter', function () use ($app) {
+        (new StudentController($app))->create();
+    });
+    $router->post('/eleves/ajouter', function () use ($app) {
+        (new StudentController($app))->store();
+    });
+    $router->get('/eleves/@id/modifier', function ($id) use ($app) {
+        (new StudentController($app))->edit($id);
+    });
+    $router->post('/eleves/@id/modifier', function ($id) use ($app) {
+        (new StudentController($app))->update($id);
+    });
+    $router->post('/eleves/@id/supprimer', function ($id) use ($app) {
+        (new StudentController($app))->delete($id);
+    });
 
     $router->get('/classes', function () use ($app) {
         (new ClasseController($app))->index();
     });
-    $router->get('/classes/ajouter', function () use ($app) { (new ClasseController($app))->create(); });
-    $router->post('/classes/ajouter', function () use ($app) { (new ClasseController($app))->store(); });
+    $router->get('/classes/ajouter', function () use ($app) {
+        (new ClasseController($app))->create();
+    });
+    $router->post('/classes/ajouter', function () use ($app) {
+        (new ClasseController($app))->store();
+    });
     $router->get('/classes/@id', function ($id) use ($app) {
         (new ClasseController($app))->show($id);
     });
-    $router->get('/classes/@id/modifier', function ($id) use ($app) { (new ClasseController($app))->edit($id); });
-    $router->post('/classes/@id/modifier', function ($id) use ($app) { (new ClasseController($app))->update($id); });
-    $router->post('/classes/@id/supprimer', function ($id) use ($app) { (new ClasseController($app))->delete($id); });
+    $router->get('/classes/@id/modifier', function ($id) use ($app) {
+        (new ClasseController($app))->edit($id);
+    });
+    $router->post('/classes/@id/modifier', function ($id) use ($app) {
+        (new ClasseController($app))->update($id);
+    });
+    $router->post('/classes/@id/supprimer', function ($id) use ($app) {
+        (new ClasseController($app))->delete($id);
+    });
 
     $router->get('/matieres', function () use ($app) {
         (new MatiereController($app))->index();
     });
-    $router->get('/matieres/ajouter', function () use ($app) { (new MatiereController($app))->create(); });
-    $router->post('/matieres/ajouter', function () use ($app) { (new MatiereController($app))->store(); });
-    $router->get('/matieres/@id/modifier', function ($id) use ($app) { (new MatiereController($app))->edit($id); });
-    $router->post('/matieres/@id/modifier', function ($id) use ($app) { (new MatiereController($app))->update($id); });
-    $router->post('/matieres/@id/supprimer', function ($id) use ($app) { (new MatiereController($app))->delete($id); });
+    $router->get('/matieres/ajouter', function () use ($app) {
+        (new MatiereController($app))->create();
+    });
+    $router->post('/matieres/ajouter', function () use ($app) {
+        (new MatiereController($app))->store();
+    });
+    $router->get('/matieres/@id/modifier', function ($id) use ($app) {
+        (new MatiereController($app))->edit($id);
+    });
+    $router->post('/matieres/@id/modifier', function ($id) use ($app) {
+        (new MatiereController($app))->update($id);
+    });
+    $router->post('/matieres/@id/supprimer', function ($id) use ($app) {
+        (new MatiereController($app))->delete($id);
+    });
     $router->get('/matieres/@id', function ($id) use ($app) {
         (new MatiereController($app))->show($id);
     });
 
-    $router->get('/notes/ajouter', function () use ($app) { (new NoteController($app))->create(); });
-    $router->post('/notes/ajouter', function () use ($app) { (new NoteController($app))->store(); });
-    $router->get('/notes/@id/modifier', function ($id) use ($app) { (new NoteController($app))->edit($id); });
-    $router->post('/notes/@id/modifier', function ($id) use ($app) { (new NoteController($app))->update($id); });
-    $router->post('/notes/@id/supprimer', function ($id) use ($app) { (new NoteController($app))->delete($id); });
+    $router->get('/notes/ajouter', function () use ($app) {
+        (new NoteController($app))->create();
+    });
+    $router->post('/notes/ajouter', function () use ($app) {
+        (new NoteController($app))->store();
+    });
+    $router->get('/notes/@id/modifier', function ($id) use ($app) {
+        (new NoteController($app))->edit($id);
+    });
+    $router->post('/notes/@id/modifier', function ($id) use ($app) {
+        (new NoteController($app))->update($id);
+    });
+    $router->post('/notes/@id/supprimer', function ($id) use ($app) {
+        (new NoteController($app))->delete($id);
+    });
     $router->get('/notes', function () use ($app) {
         (new NoteController($app))->index();
     });
@@ -193,32 +243,84 @@ $router->group('', function (Router $router) use ($app) {
     $router->get('/emploi-du-temps', function () use ($app) {
         (new EmploiDuTempsController($app))->index();
     });
-    $router->get('/categories', function () use ($app) { (new CategorieController($app))->index(); });
-    $router->get('/categories/ajouter', function () use ($app) { (new CategorieController($app))->create(); });
-    $router->post('/categories/ajouter', function () use ($app) { (new CategorieController($app))->save(); });
-    $router->get('/categories/@id/modifier', function ($id) use ($app) { (new CategorieController($app))->edit($id); });
-    $router->post('/categories/@id/modifier', function ($id) use ($app) { (new CategorieController($app))->save((int)$id); });
-    $router->post('/categories/@id/supprimer', function ($id) use ($app) { (new CategorieController($app))->delete($id); });
-    $router->get('/livres', function () use ($app) { (new ProduitController($app))->index(); });
-    $router->get('/livres/ajouter', function () use ($app) { (new ProduitController($app))->create(); });
-    $router->post('/livres/ajouter', function () use ($app) { (new ProduitController($app))->save(); });
-    $router->get('/livres/@id/modifier', function ($id) use ($app) { (new ProduitController($app))->edit($id); });
-    $router->post('/livres/@id/modifier', function ($id) use ($app) { (new ProduitController($app))->save((int)$id); });
-    $router->post('/livres/@id/supprimer', function ($id) use ($app) { (new ProduitController($app))->delete($id); });
-    $router->get('/reservations/ajouter', function () use ($app) { (new ReservationController($app))->create(); });
-    $router->post('/reservations/ajouter', function () use ($app) { (new ReservationController($app))->store(); });
-    $router->get('/reservations/@id/confirmation', function ($id) use ($app) { (new ReservationController($app))->confirmation($id); });
-    $router->get('/reservations/@id/modifier', function ($id) use ($app) { (new ReservationController($app))->edit($id); });
-    $router->post('/reservations/@id/modifier', function ($id) use ($app) { (new ReservationController($app))->update($id); });
-    $router->post('/reservations/@id/supprimer', function ($id) use ($app) { (new ReservationController($app))->delete($id); });
-    $router->get('/gestion/reservations', function () use ($app) { (new ReservationController($app))->managerIndex(); });
-    $router->post('/gestion/reservations/@id/annuler', function ($id) use ($app) { (new ReservationController($app))->cancelByManager($id); });
-    $router->post('/gestion/reservations/@id/retirer', function ($id) use ($app) { (new ReservationController($app))->markAsRetired($id); });
-    $router->get('/emploi-du-temps/ajouter', function () use ($app) { (new EmploiDuTempsController($app))->create(); });
-    $router->post('/emploi-du-temps/ajouter', function () use ($app) { (new EmploiDuTempsController($app))->store(); });
-    $router->get('/emploi-du-temps/@id/modifier', function ($id) use ($app) { (new EmploiDuTempsController($app))->edit($id); });
-    $router->post('/emploi-du-temps/@id/modifier', function ($id) use ($app) { (new EmploiDuTempsController($app))->update($id); });
-    $router->post('/emploi-du-temps/@id/supprimer', function ($id) use ($app) { (new EmploiDuTempsController($app))->delete($id); });
+    $router->get('/categories', function () use ($app) {
+        (new CategorieController($app))->index();
+    });
+    $router->get('/categories/ajouter', function () use ($app) {
+        (new CategorieController($app))->create();
+    });
+    $router->post('/categories/ajouter', function () use ($app) {
+        (new CategorieController($app))->save();
+    });
+    $router->get('/categories/@id/modifier', function ($id) use ($app) {
+        (new CategorieController($app))->edit($id);
+    });
+    $router->post('/categories/@id/modifier', function ($id) use ($app) {
+        (new CategorieController($app))->save((int)$id);
+    });
+    $router->post('/categories/@id/supprimer', function ($id) use ($app) {
+        (new CategorieController($app))->delete($id);
+    });
+    $router->get('/livres', function () use ($app) {
+        (new ProduitController($app))->index();
+    });
+    $router->get('/livres/ajouter', function () use ($app) {
+        (new ProduitController($app))->create();
+    });
+    $router->post('/livres/ajouter', function () use ($app) {
+        (new ProduitController($app))->save();
+    });
+    $router->get('/livres/@id/modifier', function ($id) use ($app) {
+        (new ProduitController($app))->edit($id);
+    });
+    $router->post('/livres/@id/modifier', function ($id) use ($app) {
+        (new ProduitController($app))->save((int)$id);
+    });
+    $router->post('/livres/@id/supprimer', function ($id) use ($app) {
+        (new ProduitController($app))->delete($id);
+    });
+    $router->get('/reservations/ajouter', function () use ($app) {
+        (new ReservationController($app))->create();
+    });
+    $router->post('/reservations/ajouter', function () use ($app) {
+        (new ReservationController($app))->store();
+    });
+    $router->get('/reservations/@id/confirmation', function ($id) use ($app) {
+        (new ReservationController($app))->confirmation($id);
+    });
+    $router->get('/reservations/@id/modifier', function ($id) use ($app) {
+        (new ReservationController($app))->edit($id);
+    });
+    $router->post('/reservations/@id/modifier', function ($id) use ($app) {
+        (new ReservationController($app))->update($id);
+    });
+    $router->post('/reservations/@id/supprimer', function ($id) use ($app) {
+        (new ReservationController($app))->delete($id);
+    });
+    $router->get('/gestion/reservations', function () use ($app) {
+        (new ReservationController($app))->managerIndex();
+    });
+    $router->post('/gestion/reservations/@id/annuler', function ($id) use ($app) {
+        (new ReservationController($app))->cancelByManager($id);
+    });
+    $router->post('/gestion/reservations/@id/retirer', function ($id) use ($app) {
+        (new ReservationController($app))->markAsRetired($id);
+    });
+    $router->get('/emploi-du-temps/ajouter', function () use ($app) {
+        (new EmploiDuTempsController($app))->create();
+    });
+    $router->post('/emploi-du-temps/ajouter', function () use ($app) {
+        (new EmploiDuTempsController($app))->store();
+    });
+    $router->get('/emploi-du-temps/@id/modifier', function ($id) use ($app) {
+        (new EmploiDuTempsController($app))->edit($id);
+    });
+    $router->post('/emploi-du-temps/@id/modifier', function ($id) use ($app) {
+        (new EmploiDuTempsController($app))->update($id);
+    });
+    $router->post('/emploi-du-temps/@id/supprimer', function ($id) use ($app) {
+        (new EmploiDuTempsController($app))->delete($id);
+    });
 
     // ---------------------------------------------------------------
     // API JWT protégée
@@ -254,6 +356,11 @@ $router->group('', function (Router $router) use ($app) {
 
 // Page affichée lorsqu'aucune route ne correspond à l'URL demandée.
 $app->map('notFound', function () use ($app): void {
+    $path = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+    if (strpos($path, '/api/') === 0) {
+        \app\api\Reponse::erreur('Route introuvable', 404);
+        return;
+    }
     (new SecurityHeadersMiddleware($app))->before([]);
     $app->response()->status(404);
     \app\Utils\View::render($app, 'Views/School/erreur', [

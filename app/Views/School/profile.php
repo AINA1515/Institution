@@ -104,7 +104,15 @@ $backLabel = $isAdmin ? 'Retour aux utilisateurs' : ($isProf ? 'Retour aux élè
                             <td><?= htmlspecialchars((string) $reservation['date_limite_retrait'], ENT_QUOTES, 'UTF-8') ?></td>
                             <td><?= htmlspecialchars((string) ($reservation['date_retrait'] ?? '—'), ENT_QUOTES, 'UTF-8') ?></td>
                             <td><?= number_format((float) $reservation['total'], 0, ',', ' ') ?> Ar</td>
-                            <td><a class="btn btn-sm btn-outline-dark" href="/reservations/<?= (int) $reservation['id_reservation'] ?>/confirmation">Détails</a></td>
+                            <td>
+                                <a class="btn btn-sm btn-outline-dark" href="/reservations/<?= (int) $reservation['id_reservation'] ?>/confirmation">Détails</a>
+                                <?php if (in_array((string) $reservation['statut'], ['brouillon', 'confirmee'], true)): ?>
+                                    <a class="btn btn-sm btn-outline-primary" href="/reservations/<?= (int) $reservation['id_reservation'] ?>/modifier">Modifier</a>
+                                    <form method="post" action="/reservations/<?= (int) $reservation['id_reservation'] ?>/supprimer" class="d-inline js-delete-reservation" data-number="<?= (int) $reservation['id_reservation'] ?>">
+                                        <?= $csrfField ?><?= \app\Utils\FormSubmission::field() ?><button class="btn btn-sm btn-outline-danger" type="submit">Supprimer</button>
+                                    </form>
+                                <?php endif; ?>
+                            </td>
                         </tr><?php endforeach; ?></tbody>
                     </table></div>
                 <?php endif; ?>
@@ -121,3 +129,6 @@ $backLabel = $isAdmin ? 'Retour aux utilisateurs' : ($isProf ? 'Retour aux élè
 </div>
 
 <?php require __DIR__ . '/../Auth/partials/auth_footer.php'; ?>
+<script nonce="<?= htmlspecialchars((string) ($cspNonce ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+document.querySelectorAll('.js-delete-reservation').forEach(function (form) { form.addEventListener('submit', function (event) { if (!window.confirm('Voulez-vous supprimer la réservation n°' + form.dataset.number + ' ?')) event.preventDefault(); }); });
+</script>

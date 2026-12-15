@@ -74,7 +74,7 @@ $statusLabels = [
                                 <form method="post" action="/gestion/reservations/<?= $reservationId ?>/annuler"
                                       class="d-inline js-cancel-reservation" data-number="<?= $reservationId ?>">
                                     <?= $csrfField ?><?= \app\Utils\FormSubmission::field() ?>
-                                    <button type="submit" class="btn btn-sm btn-outline-danger">Annuler</button>
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
                                 </form>
                             <?php else: ?>
                                 <span class="text-muted small">—</span>
@@ -90,7 +90,7 @@ $statusLabels = [
 <script nonce="<?= htmlspecialchars((string) ($cspNonce ?? ''), ENT_QUOTES, 'UTF-8') ?>">
     document.querySelectorAll('.js-cancel-reservation').forEach(function (form) {
         form.addEventListener('submit', function (event) {
-            if (!window.confirm('Annuler la réservation n°' + form.dataset.number + ' ? Le stock réservé sera remis en disponibilité.')) {
+            if (!window.confirm('Voulez-vous supprimer la réservation n°' + form.dataset.number + ' ? Le stock réservé sera remis en disponibilité.')) {
                 event.preventDefault();
             }
         });

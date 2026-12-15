@@ -208,7 +208,39 @@ final class ReservationController extends Controller
         $this->render('reservation_confirmation', $reservation);
     }
 
-    private function renderForm(array $products, array $quantities, array $errors, array $fieldErrors = []): void
+    public function edit(string $id): void
+    {
+        $user = $this->requireUser(); if ($user === null) return;
+        $model = new ReservationModel($this->app->db());
+        $data = $model->findWithLines((int) $id);
+        if ($data === null || (int) $data['reservation']['id_personne'] !== (int) $user['id_personne']) { $this->forbidden('Cette réservation ne vous appartient pas.'); return; }
+        if ($data['reservation']['statut'] === 'retiree' || $data['reservation']['statut'] === 'annulee') { $this->forbidden('Cette réservation ne peut plus être modifiée.'); return; }
+        $quantities = []; foreach ($data['lines'] as $line) $quantities[(int) $line['id_produit']] = (int) $line['quantite'];
+        $products = (new ProduitModel($this->app->db()))->all();
+        foreach ($products as &$product) $product['stock'] += $quantities[(int) $product['id_produit']] ?? 0;
+        unset($product);
+        $this->renderForm($products, $quantities, [], [], (int) $id);
+    }
+
+    public function update(string $id): void
+    {
+        $user = $this->requireUser(); if ($user === null) return;
+        if (!FormSubmission::validate($this->app->request()->data->getData())) { Flash::set('error', 'Formulaire invalide ou expiré.'); $this->app->redirect('/reservations/' . (int) $id . '/modifier'); return; }
+        $quantities = $this->parseQuantities($this->app->request()->data->getData()['quantites'] ?? []);
+        try { (new ReservationModel($this->app->db()))->updateForPersonne((int) $id, (int) $user['id_personne'], $quantities); Flash::set('success', 'Réservation modifiée.'); $this->app->redirect('/reservations/' . (int) $id . '/confirmation'); }
+        catch (Throwable $e) { Flash::set('error', $e instanceof DomainException ? $e->getMessage() : 'La réservation n’a pas pu être modifiée.'); $this->app->redirect('/reservations/' . (int) $id . '/modifier'); }
+    }
+
+    public function delete(string $id): void
+    {
+        $user = $this->requireUser(); if ($user === null) return;
+        if (!FormSubmission::validate($this->app->request()->data->getData())) { Flash::set('error', 'Formulaire invalide ou expiré.'); $this->app->redirect('/profil#reservations'); return; }
+        try { (new ReservationModel($this->app->db()))->cancelByPersonne((int) $id, (int) $user['id_personne']); Flash::set('success', 'Réservation supprimée.'); }
+        catch (Throwable $e) { Flash::set('error', $e instanceof DomainException ? $e->getMessage() : 'La réservation n’a pas pu être supprimée.'); }
+        $this->app->redirect('/profil#reservations');
+    }
+
+    private function renderForm(array $products, array $quantities, array $errors, array $fieldErrors = [], int $editId = 0): void
     {
         $availableProducts = array_values(array_filter(
             $products,
@@ -219,7 +251,17 @@ final class ReservationController extends Controller
             'quantities' => $quantities,
             'errors' => $errors,
             'fieldErrors' => $fieldErrors,
+            'editId' => $editId,
         ]);
+    }
+
+    /** @return array<int,int> */
+    private function parseQuantities(mixed $raw): array
+    {
+        $quantities = [];
+        if (!is_array($raw)) return [];
+        foreach ($raw as $id => $value) { $id = filter_var((string) $id, FILTER_VALIDATE_INT); $value = filter_var((string) $value, FILTER_VALIDATE_INT); if ($id !== false && $id > 0 && $value !== false && $value > 0) $quantities[(int) $id] = (int) $value; }
+        return $quantities;
     }
 
     private function requireManager(): ?array

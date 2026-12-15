@@ -7,11 +7,12 @@ $products = (array) ($products ?? []);
 $quantities = (array) ($quantities ?? []);
 $errors = (array) ($errors ?? []);
 $fieldErrors = (array) ($fieldErrors ?? []);
+$editId = (int) ($editId ?? 0);
 ?>
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <div>
-        <h1 class="h4 mb-1">Réserver des livres</h1>
+        <h1 class="h4 mb-1"><?= $editId > 0 ? 'Modifier la réservation' : 'Réserver des livres' ?></h1>
         <p class="text-muted mb-0">Choisissez un ou plusieurs livres et indiquez les quantités souhaitées.</p>
     </div>
     <a class="btn btn-outline-secondary btn-sm" href="/tableau-de-bord">Retour au tableau de bord</a>
@@ -30,7 +31,7 @@ $fieldErrors = (array) ($fieldErrors ?? []);
 <?php if ($products === []): ?>
     <div class="alert alert-info">Aucun livre n’est actuellement disponible en stock.</div>
 <?php else: ?>
-    <form method="post" action="/reservations/ajouter">
+    <form method="post" action="<?= $editId > 0 ? '/reservations/' . $editId . '/modifier' : '/reservations/ajouter' ?>">
         <?= $csrfField ?><?= \app\Utils\FormSubmission::field() ?>
         <div class="card shadow-sm">
             <div class="table-responsive">
@@ -78,7 +79,7 @@ $fieldErrors = (array) ($fieldErrors ?? []);
             </div>
             <div class="card-body border-top">
                 <p class="small text-muted">La réservation confirme la disponibilité des livres et bloque le stock. Le paiement et le retrait se font en magasin, aucun paiement en ligne n’est effectué. Le retrait est prévu sous 7 jours.</p>
-                <button type="submit" class="btn btn-primary">Confirmer la réservation</button>
+                <button type="submit" class="btn btn-primary"><?= $editId > 0 ? 'Enregistrer les modifications' : 'Confirmer la réservation' ?></button>
             </div>
         </div>
     </form>

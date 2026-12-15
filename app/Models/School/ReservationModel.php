@@ -181,28 +181,70 @@ final class ReservationModel
                     }
                     }
                     
-                    /** @return list<array<string,mixed>> */
-                    public function allForManager(): array
-                    {
-                        $stmt = $this->db->query(
-                            'SELECT r.id_reservation, r.id_personne, r.statut, r.total,
-                    r.date_reservation, r.date_limite_retrait, r.date_retrait, r.motif_annulation,
-                    p.nom, p.prenom, p.email,
-                    (SELECT COUNT(*) FROM reservation_ligne rl
-                     WHERE rl.id_reservation = r.id_reservation) AS nb_lignes
-             FROM reservation r
-             INNER JOIN personne p ON p.id_personne = r.id_personne
-             ORDER BY r.date_reservation DESC, r.id_reservation DESC'
-        );
-        
+    /** @return list<array<string,mixed>> */
+    public function lister(?string $statut = null, ?int $limite = null, int $decalage = 0): array
+    {
+        $sql = 'SELECT r.id_reservation, r.id_personne, r.statut, r.total,
+                       r.date_reservation, r.date_limite_retrait, r.date_retrait, r.motif_annulation,
+                       p.nom, p.prenom, p.email,
+                       (SELECT COUNT(*) FROM reservation_ligne rl
+                        WHERE rl.id_reservation = r.id_reservation) AS nb_lignes
+                FROM reservation r
+                INNER JOIN personne p ON p.id_personne = r.id_personne';
+
+        $statut = $statut !== null ? trim($statut) : null;
+        if ($statut !== null && $statut !== '') {
+            $sql .= ' WHERE r.statut = :statut';
+        }
+        $sql .= ' ORDER BY r.date_reservation DESC, r.id_reservation DESC';
+
+        if ($limite !== null) {
+            if ($limite < 1) {
+                throw new DomainException('La limite doit être supérieure à zéro.');
+            }
+            $sql .= ' LIMIT :limite OFFSET :decalage';
+        } elseif ($decalage > 0) {
+            $sql .= ' LIMIT -1 OFFSET :decalage';
+        }
+
+        $stmt = $this->db->prepare($sql);
+        if ($statut !== null && $statut !== '') {
+            $stmt->bindValue(':statut', $statut, PDO::PARAM_STR);
+        }
+        if ($limite !== null) {
+            $stmt->bindValue(':limite', $limite, PDO::PARAM_INT);
+            $stmt->bindValue(':decalage', max(0, $decalage), PDO::PARAM_INT);
+        } elseif ($decalage > 0) {
+            $stmt->bindValue(':decalage', $decalage, PDO::PARAM_INT);
+        }
+        $stmt->execute();
+
         return array_map(static function (array $row): array {
             foreach (['id_reservation', 'id_personne', 'nb_lignes'] as $field) {
                 $row[$field] = (int) $row[$field];
-                }
-                $row['total'] = (float) $row['total'];
-                return $row;
-                }, $stmt->fetchAll(PDO::FETCH_ASSOC));
-                }
+            }
+            $row['total'] = (float) $row['total'];
+            return $row;
+        }, $stmt->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    public function compter(?string $statut = null): int
+    {
+        $statut = $statut !== null ? trim($statut) : null;
+        if ($statut === null || $statut === '') {
+            return (int) $this->db->query('SELECT COUNT(*) FROM reservation')->fetchColumn();
+        }
+
+        $stmt = $this->db->prepare('SELECT COUNT(*) FROM reservation WHERE statut = :statut');
+        $stmt->execute([':statut' => $statut]);
+        return (int) $stmt->fetchColumn();
+    }
+
+    /** Maintient les appels existants de l'interface et de l'API v1. */
+    public function allForManager(): array
+    {
+        return $this->lister();
+    }
                 
                 /** Annule une réservation active et rend le stock si elle était confirmée. */
                 public function cancelByManager(int $id, int $managerId): void

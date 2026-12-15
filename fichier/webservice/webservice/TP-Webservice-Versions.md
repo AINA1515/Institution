@@ -491,7 +491,7 @@ Gardez ces fichiers comme référence, puis relancez le script après chaque mod
 ### Vérification
 
 ```bash
-curl -s "http://localhost:8000/api/v2/commandes?page=1&limite=5&statut=payee"
+curl -s "http://localhost:8000/api/v2/commandes?page=1&limite=5&statut=confirmee"
 curl -s  http://localhost:8000/api/v1/commandes      # inchangé
 ```
 

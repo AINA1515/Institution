@@ -86,19 +86,19 @@ Collez, pour chaque partie terminée, la commande `curl` utilisée et les premi�
 
 **Partie 2 — Que renvoie l'API quand la table est vide ? Est-ce du JSON valide ?**
 
-…
+Elle renvoie une liste vide `[]` avec le statut HTTP `200`. Oui, c'est du JSON valide : une liste sans élément est représentée par un tableau JSON vide.
 
 **Partie 7 — Pourquoi n'est-il pas nécessaire de dupliquer le SQL entre la v1 et la v2 ?**
 
-…
+La v1 et la v2 utilisent toutes les deux `ReservationModel` pour lire et modifier les réservations. Le SQL et les règles d'accès aux données restent donc dans le modèle ; chaque version adapte seulement les paramètres et la présentation JSON.
 
 **Partie 7 — Où modifier le code si une nouvelle règle de validation apparaît ? Combien de fichiers sont concernés ?**
 
-…
+Il faut modifier `ReservationModel::valider()` dans `app/Models/School/ReservationModel.php`. Comme les chemins de création et de modification du formulaire web et des API réutilisent ce modèle, la règle commune est à changer dans un seul fichier.
 
 **Partie 7 — Quel changement du cahier aurait pu être ajouté à la v1 sans la casser ? Pourquoi ne l'a-t-on pas fait ?**
 
-…
+Le filtre facultatif `?statut=` aurait pu être ajouté à la v1 sans casser les anciens clients, car l'URL sans filtre aurait continué à fonctionner. Nous l'avons réservé à la v2 pour garder le contrat de la v1 stable et regrouper les nouvelles évolutions dans la nouvelle version.
 
 ---
 

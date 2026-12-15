@@ -8,13 +8,14 @@ use DomainException;
 use Flight;
 use Throwable;
 use app\api\Reponse;
-
+use app\api\v1\CommandePresenterV1;
 class CommandeControllerV1
 {
     public static function lister(): void
     {
         $liste = (new ReservationModel())->allForManager();
-        Flight::json($liste);
+        $presented = array_map([CommandePresenterV1::class, 'presenter'], $liste);
+        Flight::json($presented);
     }
 
     public static function lire(int $id): void

@@ -2,6 +2,7 @@
 use flight\Engine;
 use flight\net\Router;
 use app\api\v1\CommandeControllerV1;
+use app\api\Reponse;
 /**
  * @var Router $router
  * @var Engine $app
@@ -9,6 +10,15 @@ use app\api\v1\CommandeControllerV1;
 
 
 Flight::group('/api/v1', function () {
+    Flight::map('notFound', function () {
+        if (str_starts_with(Flight::request()->url, '/api')) {
+            Reponse::erreur('Route introuvable', 404);
+        } else {
+            // page 404 HTML existante
+        }
+    });
     Flight::route('GET /commandes',      [CommandeControllerV1::class, 'lister']);
     Flight::route('GET /commandes/@id',  [CommandeControllerV1::class, 'lire']);
 });
+
+

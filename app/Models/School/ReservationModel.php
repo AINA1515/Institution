@@ -184,6 +184,50 @@ final class ReservationModel
         }
     }
 
+    public function cancelByPersonne(int $id, int $personId): void
+    {
+        $this->db->beginTransaction();
+        try {
+            $stmt = $this->db->prepare('SELECT statut FROM reservation WHERE id_reservation = :id AND id_personne = :personne');
+            $stmt->execute([':id' => $id, ':personne' => $personId]);
+            $status = $stmt->fetchColumn();
+            $this->assertStatusTransitionAllowed($status, 'annulee');
+            $stmt = $this->db->prepare("UPDATE reservation SET statut = 'annulee', motif_annulation = 'client', updated_at = CURRENT_TIMESTAMP WHERE id_reservation = :id AND id_personne = :personne AND statut IN ('brouillon', 'confirmee')");
+            $stmt->execute([':id' => $id, ':personne' => $personId]);
+            if ($stmt->rowCount() !== 1) throw new DomainException('Cette réservation ne peut plus être supprimée.');
+            if ($status === 'confirmee') $this->restoreStock($id);
+            $this->recordStatusChange($id, (string) $status, 'annulee', $personId);
+            $this->db->commit();
+        } catch (Throwable $e) { if ($this->db->inTransaction()) $this->db->rollBack(); throw $e; }
+    }
+
+    /** @param array<int,int> $quantities */
+    public function updateForPersonne(int $id, int $personId, array $quantities): void
+    {
+        if ($quantities === []) throw new DomainException('Choisissez au moins un livre.');
+        $this->db->beginTransaction();
+        try {
+            $stmt = $this->db->prepare("SELECT statut FROM reservation WHERE id_reservation = :id AND id_personne = :personne");
+            $stmt->execute([':id' => $id, ':personne' => $personId]);
+            if ($stmt->fetchColumn() !== 'confirmee') throw new DomainException('Cette réservation ne peut plus être modifiée.');
+            $this->restoreStock($id);
+            $this->db->prepare('DELETE FROM reservation_ligne WHERE id_reservation = :id')->execute([':id' => $id]);
+            $select = $this->db->prepare('SELECT titre, prix, stock FROM produit WHERE id_produit = :id AND deleted_at IS NULL');
+            $reduce = $this->db->prepare('UPDATE produit SET stock = stock - :q, updated_at = CURRENT_TIMESTAMP WHERE id_produit = :id AND deleted_at IS NULL AND stock >= :q');
+            $insert = $this->db->prepare('INSERT INTO reservation_ligne (id_reservation, id_produit, quantite, prix_unitaire) VALUES (:r, :p, :q, :prix)');
+            foreach ($quantities as $productId => $quantity) {
+                if ($productId <= 0 || $quantity <= 0) continue;
+                $select->execute([':id' => $productId]); $product = $select->fetch(PDO::FETCH_ASSOC);
+                if ($product === false) throw new DomainException('Un livre sélectionné est invalide.');
+                $reduce->execute([':q' => $quantity, ':id' => $productId]);
+                if ($reduce->rowCount() !== 1) throw new DomainException('Stock insuffisant pour « ' . $product['titre'] . ' ».');
+                $insert->execute([':r' => $id, ':p' => $productId, ':q' => $quantity, ':prix' => $product['prix']]);
+            }
+            $this->db->prepare('UPDATE reservation SET updated_at = CURRENT_TIMESTAMP WHERE id_reservation = :id')->execute([':id' => $id]);
+            $this->db->commit();
+        } catch (Throwable $e) { if ($this->db->inTransaction()) $this->db->rollBack(); throw $e; }
+    }
+
     public function markAsRetired(int $id, int $managerId, ?string $dateRetrait = null): void
     {
         $this->db->beginTransaction();

@@ -27,9 +27,47 @@ final class ReservationModel
         $this->db = $db ?? \Flight::db();
     }
 
+    /** @return array<string,string> */
+    public static function valider(array $data, ?PDO $db = null): array
+    {
+        $db ??= \Flight::db();
+        $errors = [];
+        $personId = filter_var($data['personId'] ?? null, FILTER_VALIDATE_INT);
+
+        if ($personId === false || $personId === null || $personId <= 0) {
+            $errors['personne'] = 'identifiant entier positif obligatoire';
+        } else {
+            $person = $db->prepare(
+                'SELECT 1 FROM personne WHERE id_personne = :id AND deleted_at IS NULL'
+            );
+            $person->execute([':id' => $personId]);
+            if ($person->fetchColumn() === false) {
+                $errors['personne'] = 'introuvable';
+            }
+        }
+
+        $total = $data['total'] ?? null;
+        if (!is_numeric($total) || !is_finite((float) $total) || (float) $total < 0) {
+            $errors['total'] = 'montant positif ou nul attendu';
+        }
+
+        return $errors;
+    }
+
     public function createApi($data): int
     {
-        return $this->create($data['personId'], $data['quantities']);
+        if (!is_array($data)) {
+            throw new DomainException('corps : objet JSON attendu');
+        }
+        $personId = filter_var($data['personId'] ?? null, FILTER_VALIDATE_INT);
+        if ($personId === false || $personId === null || $personId <= 0) {
+            throw new DomainException('personne : identifiant entier positif obligatoire');
+        }
+        if (!isset($data['quantities']) || !is_array($data['quantities'])) {
+            throw new DomainException('quantities : liste de livres obligatoire');
+        }
+
+        return $this->create((int) $personId, $data['quantities']);
     }
     /**
      * Crée et confirme une réservation dans une transaction, après avoir
@@ -93,6 +131,18 @@ final class ReservationModel
                     'quantity' => $quantity,
                     ];
                     }
+
+            $total = array_sum(array_map(
+                static fn(array $product): float => $product['prix'] * $product['quantity'],
+                $products
+            ));
+            $validationErrors = self::valider(
+                ['personId' => $personId, 'total' => $total],
+                $this->db
+            );
+            if ($validationErrors !== []) {
+                throw new DomainException(self::formaterErreurs($validationErrors));
+            }
                     
                     $dateLimite = (new DateTimeImmutable('today'))->modify('+7 days')->format('Y-m-d');
                     $reservation = $this->db->prepare(
@@ -249,7 +299,18 @@ final class ReservationModel
 
     public function updateApi(int $id, $data): void
     {
-        $this->updateForPersonne($id, $data['personId'], $data['quantities']);
+        if (!is_array($data)) {
+            throw new DomainException('corps : objet JSON attendu');
+        }
+        $personId = filter_var($data['personId'] ?? null, FILTER_VALIDATE_INT);
+        if ($personId === false || $personId === null || $personId <= 0) {
+            throw new DomainException('personne : identifiant entier positif obligatoire');
+        }
+        if (!isset($data['quantities']) || !is_array($data['quantities'])) {
+            throw new DomainException('quantities : liste de livres obligatoire');
+        }
+
+        $this->updateForPersonne($id, (int) $personId, $data['quantities']);
     }
     /** @param array<int,int> $quantities */
     public function updateForPersonne(int $id, int $personId, array $quantities): void
@@ -265,6 +326,7 @@ final class ReservationModel
             $select = $this->db->prepare('SELECT titre, prix, stock FROM produit WHERE id_produit = :id AND deleted_at IS NULL');
             $reduce = $this->db->prepare('UPDATE produit SET stock = stock - :q, updated_at = CURRENT_TIMESTAMP WHERE id_produit = :id AND deleted_at IS NULL AND stock >= :q');
             $insert = $this->db->prepare('INSERT INTO reservation_ligne (id_reservation, id_produit, quantite, prix_unitaire) VALUES (:r, :p, :q, :prix)');
+            $newTotal = 0.0;
             foreach ($quantities as $productId => $quantity) {
                 if ($productId <= 0 || $quantity <= 0) continue;
                 $select->execute([':id' => $productId]); $product = $select->fetch(PDO::FETCH_ASSOC);
@@ -272,10 +334,26 @@ final class ReservationModel
                 $reduce->execute([':q' => $quantity, ':id' => $productId]);
                 if ($reduce->rowCount() !== 1) throw new DomainException('Stock insuffisant pour « ' . $product['titre'] . ' ».');
                 $insert->execute([':r' => $id, ':p' => $productId, ':q' => $quantity, ':prix' => $product['prix']]);
+                $newTotal += (float) $product['prix'] * $quantity;
             }
+            $validationErrors = self::valider(
+                ['personId' => $personId, 'total' => $newTotal],
+                $this->db
+            );
+            if ($validationErrors !== []) throw new DomainException(self::formaterErreurs($validationErrors));
             $this->db->prepare('UPDATE reservation SET updated_at = CURRENT_TIMESTAMP WHERE id_reservation = :id')->execute([':id' => $id]);
             $this->db->commit();
         } catch (Throwable $e) { if ($this->db->inTransaction()) $this->db->rollBack(); throw $e; }
+    }
+
+    /** @param array<string,string> $errors */
+    private static function formaterErreurs(array $errors): string
+    {
+        $messages = [];
+        foreach ($errors as $field => $message) {
+            $messages[] = $field . ' : ' . $message;
+        }
+        return implode('; ', $messages);
     }
 
     public function markAsRetired(int $id, int $managerId, ?string $dateRetrait = null): void

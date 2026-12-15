@@ -33,8 +33,8 @@ class CommandeControllerV1
     public static function getData(): array
     {
        $data = json_decode(Flight::request()->getBody(), true);
-        if (!is_array($data)) {
-            Reponse::erreur('Corps JSON invalide', 400);
+        if (!is_array($data) || $data === []) {
+            Reponse::erreur('corps : objet JSON non vide attendu', 400);
             return[];
         }
         return $data;
@@ -42,6 +42,9 @@ class CommandeControllerV1
     public static function creer(): void
     {
         $data = self::getData();
+        if ($data === []) {
+            return;
+        }
         try {
             $commande = (new ReservationModel())->createApi($data);
             Flight::json($commande, 201);
@@ -58,6 +61,9 @@ class CommandeControllerV1
     public static function modifier(int $id): void
     {
         $data = self::getData();
+        if ($data === []) {
+            return;
+        }
         try {
         $commande = (new ReservationModel())->updateApi($id, $data);
             Flight::json($commande, 200);

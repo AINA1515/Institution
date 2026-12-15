@@ -350,10 +350,10 @@ public static function valider(array $data): array
 
 ```bash
 curl -i -X POST http://localhost:8000/api/v1/commandes \
-  -H "Content-Type: application/json" -d '{"client":"","montant":-5}'
+  -H "Content-Type: application/json" -d '{"personId":-5,"quantities":{"1":2}}'
 ```
 
-Réponse attendue : `400` et un message d'erreur JSON.
+Réponse attendue : statut `400` et un JSON simple, par exemple `{"erreur":"personne : identifiant entier positif obligatoire"}`. Les identifiants du livre et de la personne sont validés côté serveur ; remplacez l'identifiant du livre par un livre existant si nécessaire.
 
 **Commit** : `feat(api): validation partagée`
 

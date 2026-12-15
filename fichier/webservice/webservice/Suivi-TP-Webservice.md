@@ -73,12 +73,12 @@ Collez, pour chaque partie terminée, la commande `curl` utilisée et les premi�
 
 | # | Changement | Compatible ou cassant | Justification (1 phrase) |
 |---|------------|-----------------------|--------------------------|
-| 1 | Ajouter le champ `email` | | |
-| 2 | Renommer `date_cmd` en `date_commande` | | |
-| 3 | Passer `montant` à un objet `{valeur, devise}` | | |
-| 4 | Ajouter le paramètre facultatif `?statut=` | | |
-| 5 | Entourer la liste d'un objet `{ "data": [...] }` | | |
-| 6 | Renvoyer 404 au lieu d'une liste vide | | |
+| 1 | Ajouter le champ `email` | Compatible | Les anciens clients peuvent ignorer le nouveau champ et continuer à lire ceux qu'ils utilisent déjà. |
+| 2 | Renommer `date_cmd` en `date_commande` | Cassant | Les clients qui lisent `date_cmd` doivent modifier leur code pour utiliser `date_commande`. |
+| 3 | Passer `montant` à un objet `{valeur, devise}` | Cassant | Les clients qui traitent `montant` comme une valeur numérique doivent adapter leur code pour lire `montant.valeur` et `montant.devise`. |
+| 4 | Ajouter le paramètre facultatif `?statut=` | Compatible | Les anciens clients peuvent continuer à utiliser l'URL sans filtre, puisque le paramètre reste facultatif. |
+| 5 | Entourer la liste d'un objet `{ "data": [...] }` | Cassant | Les anciens clients qui attendent directement une liste doivent modifier leur code pour lire le tableau dans `data`. |
+| 6 | Renvoyer 404 au lieu d'une liste vide | Cassant | Les clients qui traitent `404` comme une ressource inexistante peuvent afficher une erreur alors que l'URL est valide et que la liste est simplement vide. |
 
 ---
 
